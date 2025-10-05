@@ -110,16 +110,7 @@ export default function LoanPaymentForm({ loan, onClose, onSuccess }: LoanPaymen
 
       const newRemainingBalance = remainingBalance - paymentAmount;
 
-      // Get the Expense transaction type ID
-      const { data: expenseType } = await supabase
-        .from('transaction_types')
-        .select('id')
-        .eq('name', 'Expense')
-        .maybeSingle();
-
-      if (!expenseType) throw new Error('Expense transaction type not found');
-
-      const { data: repayment, error: repaymentError } = await supabase
+      const { error: repaymentError } = await supabase
         .from('loan_repayments')
         .insert({
           loan_request_id: loan.id,
@@ -130,70 +121,9 @@ export default function LoanPaymentForm({ loan, onClose, onSuccess }: LoanPaymen
           remaining_balance: newRemainingBalance,
           paid_by: user.id,
           notes: formData.notes || null,
-        })
-        .select()
-        .single();
+        });
 
       if (repaymentError) throw repaymentError;
-
-      const { data: transaction, error: transactionError } = await supabase
-        .from('transactions')
-        .insert({
-          description: `Loan payment - ${loan.from_ledger.name} to ${loan.to_ledger.name}`,
-          amount: -paymentAmount,
-          transaction_date: formData.payment_date,
-          ledger_id: formData.payment_ledger_id,
-          created_by: user.id,
-          type_id: expenseType.id,
-        })
-        .select()
-        .single();
-
-      if (transactionError) throw transactionError;
-
-      await supabase
-        .from('transaction_entries')
-        .insert([
-          {
-            ledger_id: formData.payment_ledger_id,
-            transaction_id: transaction.id,
-            amount: paymentAmount,
-            entry_type: 'credit',
-            description: `Loan payment - ${loan.from_ledger.name} to ${loan.to_ledger.name}`,
-          },
-          {
-            ledger_id: formData.payment_ledger_id,
-            transaction_id: transaction.id,
-            amount: paymentAmount,
-            entry_type: 'debit',
-            description: 'Loan payment offset',
-          }
-        ]);
-
-      await supabase
-        .from('loan_transactions')
-        .insert({
-          loan_request_id: loan.id,
-          transaction_id: transaction.id,
-          ledger_id: formData.payment_ledger_id,
-          transaction_type: 'loan_payment',
-        });
-
-      const { data: currentBalance } = await supabase
-        .from('ledger_balances')
-        .select('balance')
-        .eq('ledger_id', formData.payment_ledger_id)
-        .maybeSingle();
-
-      await supabase
-        .from('ledger_balances')
-        .upsert({
-          ledger_id: formData.payment_ledger_id,
-          balance: (Number(currentBalance?.balance) || 0) - paymentAmount,
-          last_transaction_date: formData.payment_date,
-        }, {
-          onConflict: 'ledger_id'
-        });
 
       if (newRemainingBalance <= 0) {
         await supabase
