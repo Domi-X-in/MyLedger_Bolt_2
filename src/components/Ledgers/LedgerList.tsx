@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Database } from '../../lib/database.types';
-import { Wallet, Plus, Edit, Archive, Users, Eye, Trash2 } from 'lucide-react';
+import { Wallet, Plus, CreditCard as Edit, Archive, Users, Eye, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 type Ledger = Database['public']['Tables']['ledgers']['Row'];
