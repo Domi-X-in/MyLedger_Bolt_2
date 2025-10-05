@@ -1,0 +1,206 @@
+import { useEffect, useState } from 'react';
+import { supabase } from '../../lib/supabase';
+import { Database } from '../../lib/database.types';
+import { ArrowUpCircle, ArrowDownCircle, Filter, Download, Upload, Plus } from 'lucide-react';
+import { format } from 'date-fns';
+import toast from 'react-hot-toast';
+
+type Transaction = Database['public']['Tables']['transactions']['Row'] & {
+  category: Database['public']['Tables']['transaction_categories']['Row'] | null;
+  transaction_type: Database['public']['Tables']['transaction_types']['Row'] | null;
+};
+
+interface TransactionListProps {
+  onNew: () => void;
+}
+
+export default function TransactionList({ onNew }: TransactionListProps) {
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState<'all' | 'income' | 'expense'>('all');
+
+  useEffect(() => {
+    fetchTransactions();
+  }, [filter]);
+
+  const fetchTransactions = async () => {
+    try {
+      let query = supabase
+        .from('transactions')
+        .select(`
+          *,
+          category:transaction_categories(*),
+          transaction_type:transaction_types(*)
+        `)
+        .order('transaction_date', { ascending: false })
+        .limit(50);
+
+      if (filter === 'income') {
+        query = query.gt('amount', 0);
+      } else if (filter === 'expense') {
+        query = query.lt('amount', 0);
+      }
+
+      const { data, error } = await query;
+
+      if (error) throw error;
+      setTransactions(data || []);
+    } catch (error: any) {
+      toast.error('Failed to load transactions');
+      console.error(error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setFilter('all')}
+            className={`px-4 py-2 rounded-lg font-medium transition ${
+              filter === 'all'
+                ? 'bg-primary-600 text-white'
+                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+            }`}
+          >
+            All
+          </button>
+          <button
+            onClick={() => setFilter('income')}
+            className={`px-4 py-2 rounded-lg font-medium transition ${
+              filter === 'income'
+                ? 'bg-income-600 text-white'
+                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+            }`}
+          >
+            Income
+          </button>
+          <button
+            onClick={() => setFilter('expense')}
+            className={`px-4 py-2 rounded-lg font-medium transition ${
+              filter === 'expense'
+                ? 'bg-expense-600 text-white'
+                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+            }`}
+          >
+            Expenses
+          </button>
+        </div>
+
+        <div className="flex gap-2">
+          <button
+            onClick={onNew}
+            className="inline-flex items-center px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg transition"
+          >
+            <Plus className="h-5 w-5 mr-2" />
+            New Transaction
+          </button>
+        </div>
+      </div>
+
+      {transactions.length === 0 ? (
+        <div className="bg-white rounded-lg shadow p-12 text-center">
+          <div className="text-gray-400 mb-4">
+            {filter === 'all' ? (
+              <ArrowDownCircle className="h-16 w-16 mx-auto" />
+            ) : filter === 'income' ? (
+              <ArrowUpCircle className="h-16 w-16 mx-auto" />
+            ) : (
+              <ArrowDownCircle className="h-16 w-16 mx-auto" />
+            )}
+          </div>
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">
+            No {filter !== 'all' ? filter : ''} transactions yet
+          </h3>
+          <p className="text-gray-600 mb-6">
+            Record your first transaction to start tracking your finances.
+          </p>
+          <button
+            onClick={onNew}
+            className="inline-flex items-center px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg transition"
+          >
+            <Plus className="h-5 w-5 mr-2" />
+            Add Transaction
+          </button>
+        </div>
+      ) : (
+        <div className="bg-white rounded-lg shadow overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Date
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Description
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Category
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Type
+                  </th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Amount
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-200">
+                {transactions.map((transaction) => {
+                  const isIncome = transaction.amount > 0;
+                  return (
+                    <tr key={transaction.id} className="hover:bg-gray-50">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        {format(new Date(transaction.transaction_date), 'MMM dd, yyyy')}
+                      </td>
+                      <td className="px-6 py-4 text-sm text-gray-900">
+                        <div className="font-medium">{transaction.description}</div>
+                        {transaction.notes && (
+                          <div className="text-gray-500 text-xs mt-1">{transaction.notes}</div>
+                        )}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                        {transaction.category?.name || '-'}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                        {transaction.transaction_type?.name || '-'}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-right">
+                        <div className="flex items-center justify-end">
+                          {isIncome ? (
+                            <ArrowUpCircle className="h-4 w-4 text-income-600 mr-1" />
+                          ) : (
+                            <ArrowDownCircle className="h-4 w-4 text-expense-600 mr-1" />
+                          )}
+                          <span className={`font-semibold ${
+                            isIncome ? 'text-income-600' : 'text-expense-600'
+                          }`}>
+                            ${Math.abs(transaction.amount).toLocaleString('en-US', {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })}
+                          </span>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

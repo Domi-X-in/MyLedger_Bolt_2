@@ -1,20 +1,54 @@
+import { useState } from 'react';
 import MainLayout from '../components/Layout/MainLayout';
-import { Plus } from 'lucide-react';
+import LedgerList from '../components/Ledgers/LedgerList';
+import LedgerForm from '../components/Ledgers/LedgerForm';
+import { Database } from '../lib/database.types';
+
+type Ledger = Database['public']['Tables']['ledgers']['Row'];
 
 export default function Ledgers() {
+  const [showForm, setShowForm] = useState(false);
+  const [selectedLedger, setSelectedLedger] = useState<Ledger | undefined>();
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const handleEdit = (ledger: Ledger) => {
+    setSelectedLedger(ledger);
+    setShowForm(true);
+  };
+
+  const handleNew = () => {
+    setSelectedLedger(undefined);
+    setShowForm(true);
+  };
+
+  const handleClose = () => {
+    setShowForm(false);
+    setSelectedLedger(undefined);
+  };
+
+  const handleSuccess = () => {
+    setRefreshKey(prev => prev + 1);
+  };
+
   return (
     <MainLayout>
       <div className="space-y-6">
-        <div className="flex justify-between items-center">
+        <div>
           <h1 className="text-3xl font-bold text-gray-900">Ledgers</h1>
-          <button className="inline-flex items-center px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg transition">
-            <Plus className="h-5 w-5 mr-2" />
-            New Ledger
-          </button>
+          <p className="mt-2 text-gray-600">
+            Manage your financial accounts and track balances
+          </p>
         </div>
-        <div className="bg-white rounded-lg shadow p-8 text-center">
-          <p className="text-gray-600">Ledger management coming soon...</p>
-        </div>
+
+        <LedgerList key={refreshKey} onEdit={handleEdit} onNew={handleNew} />
+
+        {showForm && (
+          <LedgerForm
+            ledger={selectedLedger}
+            onClose={handleClose}
+            onSuccess={handleSuccess}
+          />
+        )}
       </div>
     </MainLayout>
   );
