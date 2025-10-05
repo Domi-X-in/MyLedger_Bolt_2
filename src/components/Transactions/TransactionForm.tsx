@@ -104,6 +104,8 @@ export default function TransactionForm({ onClose, onSuccess }: TransactionFormP
             ledger_id: formData.ledger_id,
             balance: newBalance,
             last_transaction_date: formData.transaction_date,
+          }, {
+            onConflict: 'ledger_id'
           });
       }
 
