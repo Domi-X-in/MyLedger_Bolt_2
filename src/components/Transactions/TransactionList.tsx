@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 type Transaction = Database['public']['Tables']['transactions']['Row'] & {
   category: Database['public']['Tables']['transaction_categories']['Row'] | null;
   transaction_type: Database['public']['Tables']['transaction_types']['Row'] | null;
+  ledger: { name: string } | null;
 };
 
 interface TransactionListProps {
@@ -30,7 +31,8 @@ export default function TransactionList({ onNew }: TransactionListProps) {
         .select(`
           *,
           category:transaction_categories(*),
-          transaction_type:transaction_types(*)
+          transaction_type:transaction_types(*),
+          ledger:ledger_id(name)
         `)
         .order('transaction_date', { ascending: false })
         .limit(50);
@@ -167,6 +169,9 @@ export default function TransactionList({ onNew }: TransactionListProps) {
                     Description
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Ledger
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Category
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -193,6 +198,9 @@ export default function TransactionList({ onNew }: TransactionListProps) {
                         {transaction.notes && (
                           <div className="text-gray-500 text-xs mt-1">{transaction.notes}</div>
                         )}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                        <span className="font-medium">{transaction.ledger?.name || '-'}</span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                         {transaction.category?.name || '-'}
