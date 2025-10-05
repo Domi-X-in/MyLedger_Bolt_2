@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Database } from '../../lib/database.types';
-import { Wallet, Plus, CreditCard as Edit, Archive, Users, Eye, Trash2 } from 'lucide-react';
+import { Wallet, Plus, CreditCard as Edit, Archive, Users, Eye, Trash2, Share2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 type Ledger = Database['public']['Tables']['ledgers']['Row'];
@@ -14,9 +14,10 @@ interface LedgerWithBalance extends Ledger {
 interface LedgerListProps {
   onEdit: (ledger: Ledger) => void;
   onNew: () => void;
+  onShare: (ledger: Ledger) => void;
 }
 
-export default function LedgerList({ onEdit, onNew }: LedgerListProps) {
+export default function LedgerList({ onEdit, onNew, onShare }: LedgerListProps) {
   const [ledgers, setLedgers] = useState<LedgerWithBalance[]>([]);
   const [loading, setLoading] = useState(true);
   const [showArchived, setShowArchived] = useState(false);
@@ -27,13 +28,49 @@ export default function LedgerList({ onEdit, onNew }: LedgerListProps) {
 
   const fetchLedgers = async () => {
     try {
-      const { data: ledgersData, error: ledgersError } = await supabase
+      const { data: { user } } = await supabase.auth.getUser();
+
+      if (!user) {
+        setLedgers([]);
+        setLoading(false);
+        return;
+      }
+
+      const { data: ownedLedgers, error: ownedError } = await supabase
         .from('ledgers')
         .select('*')
-        .eq('is_archived', showArchived)
-        .order('created_at', { ascending: false });
+        .eq('owner_id', user.id)
+        .eq('is_archived', showArchived);
 
-      if (ledgersError) throw ledgersError;
+      if (ownedError) throw ownedError;
+
+      const { data: sharedPermissions, error: sharedError } = await supabase
+        .from('ledger_permissions')
+        .select('ledger_id')
+        .eq('user_id', user.id);
+
+      if (sharedError) throw sharedError;
+
+      const sharedLedgerIds = sharedPermissions?.map(p => p.ledger_id) || [];
+      let sharedLedgers: any[] = [];
+
+      if (sharedLedgerIds.length > 0) {
+        const { data: sharedLedgersData, error: sharedLedgersError } = await supabase
+          .from('ledgers')
+          .select('*')
+          .in('id', sharedLedgerIds)
+          .eq('is_archived', showArchived);
+
+        if (sharedLedgersError) throw sharedLedgersError;
+        sharedLedgers = sharedLedgersData || [];
+      }
+
+      const allLedgers = [...(ownedLedgers || []), ...sharedLedgers];
+      const uniqueLedgers = allLedgers.filter((ledger, index, self) =>
+        index === self.findIndex((l) => l.id === ledger.id)
+      );
+
+      const ledgersData = uniqueLedgers;
 
       const ledgerIds = ledgersData?.map(l => l.id) || [];
       const { data: balancesData } = await supabase
@@ -203,6 +240,15 @@ export default function LedgerList({ onEdit, onNew }: LedgerListProps) {
                   >
                     <Edit className="h-4 w-4" />
                   </button>
+                  {!showArchived && (
+                    <button
+                      onClick={() => onShare(ledger)}
+                      className="p-2 text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition"
+                      title="Share"
+                    >
+                      <Share2 className="h-4 w-4" />
+                    </button>
+                  )}
                   <button
                     onClick={() => handleArchive(ledger)}
                     className="p-2 text-gray-600 hover:text-warning-600 hover:bg-warning-50 rounded-lg transition"
