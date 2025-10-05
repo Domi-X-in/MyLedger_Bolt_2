@@ -15,18 +15,19 @@ interface TransactionFormProps {
     category: { id: string; name: string } | null;
     transaction_type: { id: string; name: string } | null;
   };
+  defaultLedgerId?: string;
   onClose: () => void;
   onSuccess: () => void;
 }
 
-export default function TransactionForm({ transaction, onClose, onSuccess }: TransactionFormProps) {
+export default function TransactionForm({ transaction, defaultLedgerId, onClose, onSuccess }: TransactionFormProps) {
   const [formData, setFormData] = useState({
     description: transaction?.description || '',
     amount: transaction ? Math.abs(transaction.amount).toString() : '',
     transaction_date: transaction ? format(new Date(transaction.transaction_date), 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd'),
     category_id: transaction?.category_id || '',
     transaction_type_id: transaction?.type_id || '',
-    ledger_id: transaction?.ledger_id || '',
+    ledger_id: transaction?.ledger_id || defaultLedgerId || '',
     notes: transaction?.notes || '',
     is_income: transaction ? transaction.amount > 0 : true,
   });

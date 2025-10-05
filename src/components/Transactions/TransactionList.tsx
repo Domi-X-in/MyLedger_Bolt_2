@@ -136,6 +136,7 @@ export default function TransactionList({ onNew }: TransactionListProps) {
     <>
       {showNewForm && (
         <TransactionForm
+          defaultLedgerId={selectedLedger !== 'all' ? selectedLedger : undefined}
           onClose={() => setShowNewForm(false)}
           onSuccess={() => {
             setShowNewForm(false);
