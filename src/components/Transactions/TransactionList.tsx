@@ -8,8 +8,10 @@ import toast from 'react-hot-toast';
 type Transaction = Database['public']['Tables']['transactions']['Row'] & {
   category: Database['public']['Tables']['transaction_categories']['Row'] | null;
   transaction_type: Database['public']['Tables']['transaction_types']['Row'] | null;
-  ledger: { name: string } | null;
+  ledger: { name: string; id: string } | null;
 };
+
+type Ledger = Database['public']['Tables']['ledgers']['Row'];
 
 interface TransactionListProps {
   onNew: () => void;
@@ -17,12 +19,33 @@ interface TransactionListProps {
 
 export default function TransactionList({ onNew }: TransactionListProps) {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [ledgers, setLedgers] = useState<Ledger[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'income' | 'expense'>('all');
+  const [selectedLedger, setSelectedLedger] = useState<string>('all');
+
+  useEffect(() => {
+    fetchLedgers();
+  }, []);
 
   useEffect(() => {
     fetchTransactions();
-  }, [filter]);
+  }, [filter, selectedLedger]);
+
+  const fetchLedgers = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('ledgers')
+        .select('*')
+        .eq('is_archived', false)
+        .order('name');
+
+      if (error) throw error;
+      if (data) setLedgers(data);
+    } catch (error: any) {
+      console.error('Failed to load ledgers:', error);
+    }
+  };
 
   const fetchTransactions = async () => {
     try {
@@ -32,7 +55,7 @@ export default function TransactionList({ onNew }: TransactionListProps) {
           *,
           category:transaction_categories(*),
           transaction_type:transaction_types(*),
-          ledger:ledger_id(name)
+          ledger:ledger_id(name, id)
         `)
         .order('transaction_date', { ascending: false })
         .limit(50);
@@ -41,6 +64,10 @@ export default function TransactionList({ onNew }: TransactionListProps) {
         query = query.gt('amount', 0);
       } else if (filter === 'expense') {
         query = query.lt('amount', 0);
+      }
+
+      if (selectedLedger !== 'all') {
+        query = query.eq('ledger_id', selectedLedger);
       }
 
       const { data, error } = await query;
@@ -86,48 +113,69 @@ export default function TransactionList({ onNew }: TransactionListProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setFilter('all')}
-            className={`px-4 py-2 rounded-lg font-medium transition ${
-              filter === 'all'
-                ? 'bg-primary-600 text-white'
-                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-            }`}
-          >
-            All
-          </button>
-          <button
-            onClick={() => setFilter('income')}
-            className={`px-4 py-2 rounded-lg font-medium transition ${
-              filter === 'income'
-                ? 'bg-income-600 text-white'
-                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-            }`}
-          >
-            Income
-          </button>
-          <button
-            onClick={() => setFilter('expense')}
-            className={`px-4 py-2 rounded-lg font-medium transition ${
-              filter === 'expense'
-                ? 'bg-expense-600 text-white'
-                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-            }`}
-          >
-            Expenses
-          </button>
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              onClick={() => setFilter('all')}
+              className={`px-4 py-2 rounded-lg font-medium transition ${
+                filter === 'all'
+                  ? 'bg-primary-600 text-white'
+                  : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+              }`}
+            >
+              All
+            </button>
+            <button
+              onClick={() => setFilter('income')}
+              className={`px-4 py-2 rounded-lg font-medium transition ${
+                filter === 'income'
+                  ? 'bg-income-600 text-white'
+                  : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+              }`}
+            >
+              Income
+            </button>
+            <button
+              onClick={() => setFilter('expense')}
+              className={`px-4 py-2 rounded-lg font-medium transition ${
+                filter === 'expense'
+                  ? 'bg-expense-600 text-white'
+                  : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+              }`}
+            >
+              Expenses
+            </button>
+          </div>
+
+          <div className="flex gap-2">
+            <button
+              onClick={onNew}
+              className="inline-flex items-center px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg transition"
+            >
+              <Plus className="h-5 w-5 mr-2" />
+              New Transaction
+            </button>
+          </div>
         </div>
 
-        <div className="flex gap-2">
-          <button
-            onClick={onNew}
-            className="inline-flex items-center px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg transition"
+        <div className="flex items-center gap-2">
+          <label htmlFor="ledger-filter" className="text-sm font-medium text-gray-700 whitespace-nowrap">
+            Filter by Ledger:
+          </label>
+          <select
+            id="ledger-filter"
+            value={selectedLedger}
+            onChange={(e) => setSelectedLedger(e.target.value)}
+            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white"
           >
-            <Plus className="h-5 w-5 mr-2" />
-            New Transaction
-          </button>
+            <option value="all">All Ledgers</option>
+            {ledgers.map((ledger) => (
+              <option key={ledger.id} value={ledger.id}>
+                {ledger.name}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
