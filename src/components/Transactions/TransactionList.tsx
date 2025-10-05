@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Database } from '../../lib/database.types';
-import { ArrowUpCircle, ArrowDownCircle, Filter, Download, Upload, Plus, Trash2, CreditCard as Edit, LayoutList, BookOpen } from 'lucide-react';
+import { ArrowUpCircle, ArrowDownCircle, Filter, Download, Upload, Plus, Trash2, Edit as EditIcon, LayoutList, BookOpen } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 import DoubleEntryView from './DoubleEntryView';
+import TransactionForm from './TransactionForm';
 
 type Transaction = Database['public']['Tables']['transactions']['Row'] & {
   category: Database['public']['Tables']['transaction_categories']['Row'] | null;
@@ -16,7 +17,7 @@ type Transaction = Database['public']['Tables']['transactions']['Row'] & {
 type Ledger = Database['public']['Tables']['ledgers']['Row'];
 
 interface TransactionListProps {
-  onNew: () => void;
+  onNew?: () => void;
 }
 
 export default function TransactionList({ onNew }: TransactionListProps) {
@@ -26,6 +27,8 @@ export default function TransactionList({ onNew }: TransactionListProps) {
   const [filter, setFilter] = useState<'all' | 'income' | 'expense'>('all');
   const [selectedLedger, setSelectedLedger] = useState<string>('all');
   const [viewMode, setViewMode] = useState<'single' | 'double'>('single');
+  const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
+  const [showNewForm, setShowNewForm] = useState(false);
 
   useEffect(() => {
     fetchLedgers();
@@ -121,9 +124,39 @@ export default function TransactionList({ onNew }: TransactionListProps) {
     );
   }
 
+  const handleNewClick = () => {
+    if (onNew) {
+      onNew();
+    } else {
+      setShowNewForm(true);
+    }
+  };
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4">
+    <>
+      {showNewForm && (
+        <TransactionForm
+          onClose={() => setShowNewForm(false)}
+          onSuccess={() => {
+            setShowNewForm(false);
+            fetchTransactions();
+          }}
+        />
+      )}
+
+      {editingTransaction && (
+        <TransactionForm
+          transaction={editingTransaction}
+          onClose={() => setEditingTransaction(null)}
+          onSuccess={() => {
+            setEditingTransaction(null);
+            fetchTransactions();
+          }}
+        />
+      )}
+
+      <div className="space-y-6">
+        <div className="flex flex-col gap-4">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div className="flex items-center gap-2 flex-wrap">
             <button
@@ -160,7 +193,7 @@ export default function TransactionList({ onNew }: TransactionListProps) {
 
           <div className="flex gap-2">
             <button
-              onClick={onNew}
+              onClick={handleNewClick}
               className="inline-flex items-center px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg transition"
             >
               <Plus className="h-5 w-5 mr-2" />
@@ -239,7 +272,7 @@ export default function TransactionList({ onNew }: TransactionListProps) {
             Record your first transaction to start tracking your finances.
           </p>
           <button
-            onClick={onNew}
+            onClick={handleNewClick}
             className="inline-flex items-center px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg transition"
           >
             <Plus className="h-5 w-5 mr-2" />
@@ -333,13 +366,22 @@ export default function TransactionList({ onNew }: TransactionListProps) {
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-right">
-                        <button
-                          onClick={() => handleDelete(transaction.id)}
-                          className="inline-flex items-center px-3 py-1 border border-red-300 text-red-700 bg-white rounded hover:bg-red-50 transition"
-                          title="Delete transaction"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            onClick={() => setEditingTransaction(transaction)}
+                            className="inline-flex items-center px-3 py-1 border border-blue-300 text-blue-700 bg-white rounded hover:bg-blue-50 transition"
+                            title="Edit transaction"
+                          >
+                            <EditIcon className="h-4 w-4" />
+                          </button>
+                          <button
+                            onClick={() => handleDelete(transaction.id)}
+                            className="inline-flex items-center px-3 py-1 border border-red-300 text-red-700 bg-white rounded hover:bg-red-50 transition"
+                            title="Delete transaction"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -349,6 +391,7 @@ export default function TransactionList({ onNew }: TransactionListProps) {
           </div>
         </div>
       )}
-    </div>
+      </div>
+    </>
   );
 }

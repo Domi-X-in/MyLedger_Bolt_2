@@ -8,22 +8,27 @@ import { format } from 'date-fns';
 type Category = Database['public']['Tables']['transaction_categories']['Row'];
 type TransactionType = Database['public']['Tables']['transaction_types']['Row'];
 type Ledger = Database['public']['Tables']['ledgers']['Row'];
+type Transaction = Database['public']['Tables']['transactions']['Row'];
 
 interface TransactionFormProps {
+  transaction?: Transaction & {
+    category: { id: string; name: string } | null;
+    transaction_type: { id: string; name: string } | null;
+  };
   onClose: () => void;
   onSuccess: () => void;
 }
 
-export default function TransactionForm({ onClose, onSuccess }: TransactionFormProps) {
+export default function TransactionForm({ transaction, onClose, onSuccess }: TransactionFormProps) {
   const [formData, setFormData] = useState({
-    description: '',
-    amount: '',
-    transaction_date: format(new Date(), 'yyyy-MM-dd'),
-    category_id: '',
-    transaction_type_id: '',
-    ledger_id: '',
-    notes: '',
-    is_income: true,
+    description: transaction?.description || '',
+    amount: transaction ? Math.abs(transaction.amount).toString() : '',
+    transaction_date: transaction ? format(new Date(transaction.transaction_date), 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd'),
+    category_id: transaction?.category_id || '',
+    transaction_type_id: transaction?.type_id || '',
+    ledger_id: transaction?.ledger_id || '',
+    notes: transaction?.notes || '',
+    is_income: transaction ? transaction.amount > 0 : true,
   });
   const [categories, setCategories] = useState<Category[]>([]);
   const [transactionTypes, setTransactionTypes] = useState<TransactionType[]>([]);
@@ -62,27 +67,33 @@ export default function TransactionForm({ onClose, onSuccess }: TransactionFormP
       const amount = parseFloat(formData.amount);
       const finalAmount = formData.is_income ? Math.abs(amount) : -Math.abs(amount);
 
-      const { data: transaction, error: transactionError} = await supabase
-        .from('transactions')
-        .insert({
-          description: formData.description,
-          amount: finalAmount,
-          transaction_date: formData.transaction_date,
-          category_id: formData.category_id || null,
-          type_id: formData.transaction_type_id || null,
-          ledger_id: formData.ledger_id,
-          created_by: user.id,
-        })
-        .select()
-        .single();
-
-      if (transactionError) throw transactionError;
-
       if (transaction) {
+        const oldAmount = transaction.amount;
+        const oldLedgerId = transaction.ledger_id;
+
+        const { error: updateError } = await supabase
+          .from('transactions')
+          .update({
+            description: formData.description,
+            amount: finalAmount,
+            transaction_date: formData.transaction_date,
+            category_id: formData.category_id || null,
+            type_id: formData.transaction_type_id || null,
+            ledger_id: formData.ledger_id,
+          })
+          .eq('id', transaction.id);
+
+        if (updateError) throw updateError;
+
+        await supabase
+          .from('transaction_entries')
+          .delete()
+          .eq('transaction_id', transaction.id);
+
         const entryType = formData.is_income ? 'debit' : 'credit';
         const counterEntryType = formData.is_income ? 'credit' : 'debit';
 
-        const { error: entryError } = await supabase
+        await supabase
           .from('transaction_entries')
           .insert([
             {
@@ -101,32 +112,120 @@ export default function TransactionForm({ onClose, onSuccess }: TransactionFormP
             }
           ]);
 
-        if (entryError) throw entryError;
+        if (oldLedgerId !== formData.ledger_id) {
+          const { data: oldBalance } = await supabase
+            .from('ledger_balances')
+            .select('balance')
+            .eq('ledger_id', oldLedgerId)
+            .maybeSingle();
 
-        const { data: currentBalance } = await supabase
-          .from('ledger_balances')
-          .select('balance')
-          .eq('ledger_id', formData.ledger_id)
-          .maybeSingle();
+          await supabase
+            .from('ledger_balances')
+            .update({ balance: (Number(oldBalance?.balance) || 0) - oldAmount })
+            .eq('ledger_id', oldLedgerId);
 
-        const newBalance = (Number(currentBalance?.balance) || 0) + finalAmount;
+          const { data: newBalance } = await supabase
+            .from('ledger_balances')
+            .select('balance')
+            .eq('ledger_id', formData.ledger_id)
+            .maybeSingle();
 
-        await supabase
-          .from('ledger_balances')
-          .upsert({
+          await supabase
+            .from('ledger_balances')
+            .upsert({
+              ledger_id: formData.ledger_id,
+              balance: (Number(newBalance?.balance) || 0) + finalAmount,
+              last_transaction_date: formData.transaction_date,
+            }, {
+              onConflict: 'ledger_id'
+            });
+        } else if (oldAmount !== finalAmount) {
+          const { data: currentBalance } = await supabase
+            .from('ledger_balances')
+            .select('balance')
+            .eq('ledger_id', formData.ledger_id)
+            .maybeSingle();
+
+          const adjustedBalance = (Number(currentBalance?.balance) || 0) - oldAmount + finalAmount;
+
+          await supabase
+            .from('ledger_balances')
+            .update({
+              balance: adjustedBalance,
+              last_transaction_date: formData.transaction_date,
+            })
+            .eq('ledger_id', formData.ledger_id);
+        }
+
+        toast.success('Transaction updated successfully');
+      } else {
+        const { data: newTransaction, error: transactionError} = await supabase
+          .from('transactions')
+          .insert({
+            description: formData.description,
+            amount: finalAmount,
+            transaction_date: formData.transaction_date,
+            category_id: formData.category_id || null,
+            type_id: formData.transaction_type_id || null,
             ledger_id: formData.ledger_id,
-            balance: newBalance,
-            last_transaction_date: formData.transaction_date,
-          }, {
-            onConflict: 'ledger_id'
-          });
+            created_by: user.id,
+          })
+          .select()
+          .single();
+
+        if (transactionError) throw transactionError;
+
+        if (newTransaction) {
+          const entryType = formData.is_income ? 'debit' : 'credit';
+          const counterEntryType = formData.is_income ? 'credit' : 'debit';
+
+          const { error: entryError } = await supabase
+            .from('transaction_entries')
+            .insert([
+              {
+                ledger_id: formData.ledger_id,
+                transaction_id: newTransaction.id,
+                amount: Math.abs(finalAmount),
+                entry_type: entryType,
+                description: formData.description,
+              },
+              {
+                ledger_id: formData.ledger_id,
+                transaction_id: newTransaction.id,
+                amount: Math.abs(finalAmount),
+                entry_type: counterEntryType,
+                description: `${formData.is_income ? 'Income' : 'Expense'} offset`,
+              }
+            ]);
+
+          if (entryError) throw entryError;
+
+          const { data: currentBalance } = await supabase
+            .from('ledger_balances')
+            .select('balance')
+            .eq('ledger_id', formData.ledger_id)
+            .maybeSingle();
+
+          const newBalance = (Number(currentBalance?.balance) || 0) + finalAmount;
+
+          await supabase
+            .from('ledger_balances')
+            .upsert({
+              ledger_id: formData.ledger_id,
+              balance: newBalance,
+              last_transaction_date: formData.transaction_date,
+            }, {
+              onConflict: 'ledger_id'
+            });
+        }
+
+        toast.success('Transaction created successfully');
       }
 
-      toast.success('Transaction created successfully');
       onSuccess();
       onClose();
     } catch (error: any) {
-      toast.error(error.message || 'Failed to create transaction');
+      toast.error(error.message || (transaction ? 'Failed to update transaction' : 'Failed to create transaction'));
       console.error(error);
     } finally {
       setLoading(false);
@@ -137,7 +236,7 @@ export default function TransactionForm({ onClose, onSuccess }: TransactionFormP
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
       <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between p-6 border-b border-gray-200 sticky top-0 bg-white">
-          <h2 className="text-xl font-semibold text-gray-900">Add Transaction</h2>
+          <h2 className="text-xl font-semibold text-gray-900">{transaction ? 'Edit Transaction' : 'Add Transaction'}</h2>
           <button
             onClick={onClose}
             className="p-1 hover:bg-gray-100 rounded-lg transition"
@@ -306,7 +405,7 @@ export default function TransactionForm({ onClose, onSuccess }: TransactionFormP
               disabled={loading}
               className="flex-1 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {loading ? 'Creating...' : 'Create Transaction'}
+              {loading ? (transaction ? 'Updating...' : 'Creating...') : (transaction ? 'Update Transaction' : 'Create Transaction')}
             </button>
           </div>
         </form>

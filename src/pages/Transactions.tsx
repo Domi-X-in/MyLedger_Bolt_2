@@ -1,24 +1,7 @@
-import { useState } from 'react';
 import MainLayout from '../components/Layout/MainLayout';
 import TransactionList from '../components/Transactions/TransactionList';
-import TransactionForm from '../components/Transactions/TransactionForm';
 
 export default function Transactions() {
-  const [showForm, setShowForm] = useState(false);
-  const [refreshKey, setRefreshKey] = useState(0);
-
-  const handleNew = () => {
-    setShowForm(true);
-  };
-
-  const handleClose = () => {
-    setShowForm(false);
-  };
-
-  const handleSuccess = () => {
-    setRefreshKey(prev => prev + 1);
-  };
-
   return (
     <MainLayout>
       <div className="space-y-6">
@@ -29,11 +12,7 @@ export default function Transactions() {
           </p>
         </div>
 
-        <TransactionList key={refreshKey} onNew={handleNew} />
-
-        {showForm && (
-          <TransactionForm onClose={handleClose} onSuccess={handleSuccess} />
-        )}
+        <TransactionList onNew={() => {}} />
       </div>
     </MainLayout>
   );
