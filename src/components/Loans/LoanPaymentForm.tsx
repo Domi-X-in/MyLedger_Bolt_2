@@ -110,6 +110,15 @@ export default function LoanPaymentForm({ loan, onClose, onSuccess }: LoanPaymen
 
       const newRemainingBalance = remainingBalance - paymentAmount;
 
+      // Get the Expense transaction type ID
+      const { data: expenseType } = await supabase
+        .from('transaction_types')
+        .select('id')
+        .eq('name', 'Expense')
+        .maybeSingle();
+
+      if (!expenseType) throw new Error('Expense transaction type not found');
+
       const { data: repayment, error: repaymentError } = await supabase
         .from('loan_repayments')
         .insert({
@@ -135,7 +144,7 @@ export default function LoanPaymentForm({ loan, onClose, onSuccess }: LoanPaymen
           transaction_date: formData.payment_date,
           ledger_id: formData.payment_ledger_id,
           created_by: user.id,
-          notes: formData.notes || null,
+          type_id: expenseType.id,
         })
         .select()
         .single();
