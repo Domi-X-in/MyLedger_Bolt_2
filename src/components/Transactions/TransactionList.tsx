@@ -9,6 +9,7 @@ type Transaction = Database['public']['Tables']['transactions']['Row'] & {
   category: Database['public']['Tables']['transaction_categories']['Row'] | null;
   transaction_type: Database['public']['Tables']['transaction_types']['Row'] | null;
   ledger: { name: string; id: string } | null;
+  runningBalance?: number;
 };
 
 type Ledger = Database['public']['Tables']['ledgers']['Row'];
@@ -57,7 +58,7 @@ export default function TransactionList({ onNew }: TransactionListProps) {
           transaction_type:transaction_types(*),
           ledger:ledger_id(name, id)
         `)
-        .order('transaction_date', { ascending: false })
+        .order('transaction_date', { ascending: true })
         .limit(50);
 
       if (filter === 'income') {
@@ -73,7 +74,14 @@ export default function TransactionList({ onNew }: TransactionListProps) {
       const { data, error } = await query;
 
       if (error) throw error;
-      setTransactions(data || []);
+
+      const transactionsWithBalance = (data || []).map((transaction, index) => {
+        const previousBalance = index === 0 ? 0 : (transactionsWithBalance[index - 1] as any).runningBalance;
+        const runningBalance = previousBalance + transaction.amount;
+        return { ...transaction, runningBalance };
+      });
+
+      setTransactions(transactionsWithBalance.reverse());
     } catch (error: any) {
       toast.error('Failed to load transactions');
       console.error(error);
@@ -229,6 +237,9 @@ export default function TransactionList({ onNew }: TransactionListProps) {
                     Amount
                   </th>
                   <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Balance
+                  </th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Actions
                   </th>
                 </tr>
@@ -272,6 +283,14 @@ export default function TransactionList({ onNew }: TransactionListProps) {
                             })}
                           </span>
                         </div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-right">
+                        <span className="font-semibold text-gray-900">
+                          ${(transaction.runningBalance || 0).toLocaleString('en-US', {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })}
+                        </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-right">
                         <button
