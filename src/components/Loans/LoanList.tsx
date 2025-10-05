@@ -4,10 +4,11 @@ import { Database } from '../../lib/database.types';
 import { CheckCircle, XCircle, Clock, DollarSign } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
+import LoanPaymentForm from './LoanPaymentForm';
 
 type LoanRequest = Database['public']['Tables']['loan_requests']['Row'] & {
-  from_ledger: { name: string };
-  to_ledger: { name: string };
+  from_ledger: { name: string; id: string };
+  to_ledger: { name: string; id: string };
   requester: { email: string };
 };
 
@@ -15,6 +16,7 @@ export default function LoanList() {
   const [loans, setLoans] = useState<LoanRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'pending' | 'approved' | 'active' | 'completed'>('all');
+  const [paymentLoan, setPaymentLoan] = useState<LoanRequest | null>(null);
 
   useEffect(() => {
     fetchLoans();
@@ -27,8 +29,8 @@ export default function LoanList() {
         .from('loan_requests')
         .select(`
           *,
-          from_ledger:from_ledger_id(name),
-          to_ledger:to_ledger_id(name),
+          from_ledger:from_ledger_id(name, id),
+          to_ledger:to_ledger_id(name, id),
           requester:requested_by(email)
         `)
         .order('requested_at', { ascending: false });
@@ -116,8 +118,20 @@ export default function LoanList() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex gap-2 overflow-x-auto">
+    <>
+      {paymentLoan && (
+        <LoanPaymentForm
+          loan={paymentLoan}
+          onClose={() => setPaymentLoan(null)}
+          onSuccess={() => {
+            setPaymentLoan(null);
+            fetchLoans();
+          }}
+        />
+      )}
+
+      <div className="space-y-4">
+        <div className="flex gap-2 overflow-x-auto">
         {['all', 'pending', 'approved', 'active', 'completed'].map((status) => (
           <button
             key={status}
@@ -200,6 +214,18 @@ export default function LoanList() {
                 </div>
               )}
 
+              {(loan.status === 'approved' || loan.status === 'active') && (
+                <div className="flex gap-2 pt-4 border-t border-gray-100">
+                  <button
+                    onClick={() => setPaymentLoan(loan)}
+                    className="flex-1 inline-flex items-center justify-center px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-lg transition"
+                  >
+                    <DollarSign className="h-4 w-4 mr-2" />
+                    Make Payment
+                  </button>
+                </div>
+              )}
+
               {loan.terms && (
                 <div className="mt-4 pt-4 border-t border-gray-100">
                   <p className="text-xs text-gray-500 mb-1">Terms & Conditions</p>
@@ -210,6 +236,7 @@ export default function LoanList() {
           ))}
         </div>
       )}
-    </div>
+      </div>
+    </>
   );
 }
