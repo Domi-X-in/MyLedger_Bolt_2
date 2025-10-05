@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Database } from '../../lib/database.types';
-import { ArrowUpCircle, ArrowDownCircle, Filter, Download, Upload, Plus, Trash2, Edit } from 'lucide-react';
+import { ArrowUpCircle, ArrowDownCircle, Filter, Download, Upload, Plus, Trash2, CreditCard as Edit } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 
