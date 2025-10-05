@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Database } from '../../lib/database.types';
-import { CheckCircle, XCircle, Clock, DollarSign } from 'lucide-react';
+import { CheckCircle, XCircle, Clock, DollarSign, ChevronDown, ChevronUp } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import LoanPaymentForm from './LoanPaymentForm';
@@ -17,11 +17,17 @@ type LoanWithPayments = LoanRequest & {
   remainingBalance: number;
 };
 
+type LoanRepayment = Database['public']['Tables']['loan_repayments']['Row'] & {
+  paid_by_user: { email: string };
+};
+
 export default function LoanList() {
   const [loans, setLoans] = useState<LoanWithPayments[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'pending' | 'approved' | 'active' | 'completed'>('all');
   const [paymentLoan, setPaymentLoan] = useState<LoanRequest | null>(null);
+  const [expandedLoanId, setExpandedLoanId] = useState<string | null>(null);
+  const [loanHistory, setLoanHistory] = useState<Record<string, LoanRepayment[]>>({});
 
   useEffect(() => {
     fetchLoans();
@@ -118,6 +124,41 @@ export default function LoanList() {
     } catch (error: any) {
       toast.error(error.message || 'Failed to reject loan');
       console.error(error);
+    }
+  };
+
+  const fetchLoanHistory = async (loanId: string) => {
+    if (loanHistory[loanId]) {
+      return;
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from('loan_repayments')
+        .select(`
+          *,
+          paid_by_user:paid_by(email)
+        `)
+        .eq('loan_request_id', loanId)
+        .order('payment_date', { ascending: false });
+
+      if (error) throw error;
+
+      if (data) {
+        setLoanHistory(prev => ({ ...prev, [loanId]: data as any }));
+      }
+    } catch (error) {
+      console.error('Failed to fetch loan history:', error);
+      toast.error('Failed to load loan history');
+    }
+  };
+
+  const toggleLoanHistory = async (loanId: string) => {
+    if (expandedLoanId === loanId) {
+      setExpandedLoanId(null);
+    } else {
+      setExpandedLoanId(loanId);
+      await fetchLoanHistory(loanId);
     }
   };
 
@@ -299,6 +340,78 @@ export default function LoanList() {
                 <div className="mt-4 pt-4 border-t border-gray-100">
                   <p className="text-xs text-gray-500 mb-1">Terms & Conditions</p>
                   <p className="text-sm text-gray-700">{loan.terms}</p>
+                </div>
+              )}
+
+              {(loan.status === 'approved' || loan.status === 'active' || loan.status === 'completed') && (
+                <div className="mt-4 pt-4 border-t border-gray-100">
+                  <button
+                    onClick={() => toggleLoanHistory(loan.id)}
+                    className="w-full flex items-center justify-between text-sm font-medium text-gray-700 hover:text-gray-900 transition"
+                  >
+                    <span>Payment History</span>
+                    {expandedLoanId === loan.id ? (
+                      <ChevronUp className="h-4 w-4" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4" />
+                    )}
+                  </button>
+
+                  {expandedLoanId === loan.id && (
+                    <div className="mt-4 space-y-3">
+                      {loanHistory[loan.id]?.length > 0 ? (
+                        loanHistory[loan.id].map((repayment) => (
+                          <div
+                            key={repayment.id}
+                            className="bg-gray-50 rounded-lg p-4 border border-gray-200"
+                          >
+                            <div className="flex items-center justify-between mb-2">
+                              <div className="flex items-center gap-2">
+                                <DollarSign className="h-4 w-4 text-green-600" />
+                                <span className="font-semibold text-gray-900">
+                                  ${Number(repayment.payment_amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                </span>
+                              </div>
+                              <span className="text-xs text-gray-500">
+                                {format(new Date(repayment.payment_date), 'MMM dd, yyyy')}
+                              </span>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-3 text-xs">
+                              <div>
+                                <span className="text-gray-500">Principal:</span>
+                                <span className="ml-1 font-medium text-gray-700">
+                                  ${Number(repayment.principal_amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="text-gray-500">Interest:</span>
+                                <span className="ml-1 font-medium text-gray-700">
+                                  ${Number(repayment.interest_amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                </span>
+                              </div>
+                              <div className="col-span-2">
+                                <span className="text-gray-500">Remaining Balance:</span>
+                                <span className="ml-1 font-medium text-gray-700">
+                                  ${Number(repayment.remaining_balance).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                </span>
+                              </div>
+                            </div>
+
+                            {repayment.notes && (
+                              <div className="mt-2 pt-2 border-t border-gray-200">
+                                <p className="text-xs text-gray-600 italic">{repayment.notes}</p>
+                              </div>
+                            )}
+                          </div>
+                        ))
+                      ) : (
+                        <div className="text-center py-4 text-sm text-gray-500">
+                          No payments recorded yet
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
