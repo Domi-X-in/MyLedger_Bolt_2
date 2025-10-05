@@ -31,7 +31,10 @@ export default function RecentTransactions() {
         .limit(5);
 
       if (error) throw error;
-      if (data) setTransactions(data as any);
+      if (data) {
+        const validTransactions = data.filter((t: any) => t.ledger && t.ledger.name);
+        setTransactions(validTransactions as any);
+      }
     } catch (error) {
       console.error('Error fetching recent transactions:', error);
     } finally {
@@ -103,7 +106,7 @@ export default function RecentTransactions() {
                 </div>
                 <div>
                   <p className="font-medium text-gray-900">{transaction.description}</p>
-                  <p className="text-sm text-gray-600">{transaction.ledger.name}</p>
+                  <p className="text-sm text-gray-600">{transaction.ledger?.name || 'Unknown Ledger'}</p>
                 </div>
               </div>
 

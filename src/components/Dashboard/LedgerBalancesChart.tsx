@@ -36,7 +36,7 @@ export default function LedgerBalancesChart() {
 
       if (balances) {
         const formatted = balances
-          .filter((b) => b.balance > 0)
+          .filter((b) => b.balance > 0 && b.ledger && b.ledger.name)
           .map((b: any) => ({
             name: b.ledger.name,
             balance: Number(b.balance),
