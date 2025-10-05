@@ -12,7 +12,7 @@ export default function Transactions() {
           </p>
         </div>
 
-        <TransactionList onNew={() => {}} />
+        <TransactionList />
       </div>
     </MainLayout>
   );
