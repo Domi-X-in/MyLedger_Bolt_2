@@ -75,9 +75,9 @@ export default function TransactionList({ onNew }: TransactionListProps) {
 
       if (error) throw error;
 
-      const transactionsWithBalance = (data || []).map((transaction, index) => {
-        const previousBalance = index === 0 ? 0 : (transactionsWithBalance[index - 1] as any).runningBalance;
-        const runningBalance = previousBalance + transaction.amount;
+      let runningBalance = 0;
+      const transactionsWithBalance = (data || []).map((transaction) => {
+        runningBalance += transaction.amount;
         return { ...transaction, runningBalance };
       });
 
