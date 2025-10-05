@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../hooks/useAuth';
 import MainLayout from '../components/Layout/MainLayout';
+import IncomeExpenseChart from '../components/Dashboard/IncomeExpenseChart';
+import LedgerBalancesChart from '../components/Dashboard/LedgerBalancesChart';
+import RecentTransactions from '../components/Dashboard/RecentTransactions';
 import { Wallet, TrendingUp, TrendingDown, DollarSign, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -141,43 +144,11 @@ export default function Dashboard() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-white rounded-lg shadow p-6">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Recent Transactions</h2>
-            <div className="text-center py-8 text-gray-500">
-              <p>No transactions yet</p>
-              <Link to="/transactions/new" className="text-primary-600 hover:text-primary-700 font-medium mt-2 inline-block">
-                Create your first transaction
-              </Link>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-lg shadow p-6">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h2>
-            <div className="space-y-3">
-              <Link
-                to="/ledgers/new"
-                className="block p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-primary-500 hover:bg-primary-50 transition"
-              >
-                <h3 className="font-semibold text-gray-900">Create New Ledger</h3>
-                <p className="text-sm text-gray-600 mt-1">Organize your finances with a new ledger</p>
-              </Link>
-              <Link
-                to="/transactions/new"
-                className="block p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-primary-500 hover:bg-primary-50 transition"
-              >
-                <h3 className="font-semibold text-gray-900">Add Transaction</h3>
-                <p className="text-sm text-gray-600 mt-1">Record a new income or expense</p>
-              </Link>
-              <Link
-                to="/loans/new"
-                className="block p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-primary-500 hover:bg-primary-50 transition"
-              >
-                <h3 className="font-semibold text-gray-900">Request Loan</h3>
-                <p className="text-sm text-gray-600 mt-1">Create a loan request between ledgers</p>
-              </Link>
-            </div>
-          </div>
+          <IncomeExpenseChart />
+          <LedgerBalancesChart />
         </div>
+
+        <RecentTransactions />
       </div>
     </MainLayout>
   );

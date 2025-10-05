@@ -1,0 +1,215 @@
+import { useState, useEffect } from 'react';
+import { supabase } from '../../lib/supabase';
+import { Database } from '../../lib/database.types';
+import { CheckCircle, XCircle, Clock, DollarSign } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { format } from 'date-fns';
+
+type LoanRequest = Database['public']['Tables']['loan_requests']['Row'] & {
+  from_ledger: { name: string };
+  to_ledger: { name: string };
+  requester: { email: string };
+};
+
+export default function LoanList() {
+  const [loans, setLoans] = useState<LoanRequest[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState<'all' | 'pending' | 'approved' | 'active' | 'completed'>('all');
+
+  useEffect(() => {
+    fetchLoans();
+  }, [filter]);
+
+  const fetchLoans = async () => {
+    try {
+      setLoading(true);
+      let query = supabase
+        .from('loan_requests')
+        .select(`
+          *,
+          from_ledger:from_ledger_id(name),
+          to_ledger:to_ledger_id(name),
+          requester:requested_by(email)
+        `)
+        .order('requested_at', { ascending: false });
+
+      if (filter !== 'all') {
+        query = query.eq('status', filter);
+      }
+
+      const { data, error } = await query;
+
+      if (error) throw error;
+      if (data) setLoans(data as any);
+    } catch (error: any) {
+      toast.error('Failed to load loans');
+      console.error(error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleApprove = async (loanId: string) => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+
+      const { error } = await supabase
+        .from('loan_requests')
+        .update({
+          status: 'approved',
+          approved_by: user.id,
+          approved_at: new Date().toISOString(),
+        })
+        .eq('id', loanId);
+
+      if (error) throw error;
+
+      toast.success('Loan approved successfully');
+      fetchLoans();
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to approve loan');
+      console.error(error);
+    }
+  };
+
+  const handleReject = async (loanId: string) => {
+    try {
+      const { error } = await supabase
+        .from('loan_requests')
+        .update({ status: 'rejected' })
+        .eq('id', loanId);
+
+      if (error) throw error;
+
+      toast.success('Loan rejected');
+      fetchLoans();
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to reject loan');
+      console.error(error);
+    }
+  };
+
+  const getStatusBadge = (status: string) => {
+    const styles: Record<string, string> = {
+      pending: 'bg-yellow-100 text-yellow-800',
+      approved: 'bg-green-100 text-green-800',
+      rejected: 'bg-red-100 text-red-800',
+      active: 'bg-blue-100 text-blue-800',
+      completed: 'bg-gray-100 text-gray-800',
+      defaulted: 'bg-red-100 text-red-800',
+    };
+
+    return (
+      <span className={`px-2 py-1 rounded-full text-xs font-semibold ${styles[status] || 'bg-gray-100 text-gray-800'}`}>
+        {status.charAt(0).toUpperCase() + status.slice(1)}
+      </span>
+    );
+  };
+
+  if (loading) {
+    return (
+      <div className="bg-white rounded-lg shadow p-8 text-center">
+        <p className="text-gray-600">Loading loans...</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex gap-2 overflow-x-auto">
+        {['all', 'pending', 'approved', 'active', 'completed'].map((status) => (
+          <button
+            key={status}
+            onClick={() => setFilter(status as any)}
+            className={`px-4 py-2 rounded-lg font-medium transition whitespace-nowrap ${
+              filter === status
+                ? 'bg-primary-600 text-white'
+                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+            }`}
+          >
+            {status.charAt(0).toUpperCase() + status.slice(1)}
+          </button>
+        ))}
+      </div>
+
+      {loans.length === 0 ? (
+        <div className="bg-white rounded-lg shadow p-8 text-center">
+          <p className="text-gray-600">No loans found</p>
+        </div>
+      ) : (
+        <div className="grid gap-4">
+          {loans.map((loan) => (
+            <div key={loan.id} className="bg-white rounded-lg shadow hover:shadow-md transition p-6">
+              <div className="flex items-start justify-between mb-4">
+                <div className="flex-1">
+                  <div className="flex items-center gap-3 mb-2">
+                    <h3 className="text-lg font-semibold text-gray-900">
+                      ${parseFloat(loan.amount as any).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </h3>
+                    {getStatusBadge(loan.status)}
+                  </div>
+                  <p className="text-sm text-gray-600">
+                    From: <span className="font-medium">{loan.from_ledger.name}</span> → To: <span className="font-medium">{loan.to_ledger.name}</span>
+                  </p>
+                  {loan.description && (
+                    <p className="text-sm text-gray-600 mt-1">{loan.description}</p>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 py-4 border-t border-gray-100">
+                <div>
+                  <p className="text-xs text-gray-500 mb-1">Type</p>
+                  <p className="text-sm font-medium text-gray-900">{loan.loan_type}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500 mb-1">Interest Rate</p>
+                  <p className="text-sm font-medium text-gray-900">{loan.interest_rate}%</p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500 mb-1">Due Date</p>
+                  <p className="text-sm font-medium text-gray-900">
+                    {loan.due_date ? format(new Date(loan.due_date), 'MMM dd, yyyy') : 'N/A'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500 mb-1">Requested</p>
+                  <p className="text-sm font-medium text-gray-900">
+                    {format(new Date(loan.requested_at), 'MMM dd, yyyy')}
+                  </p>
+                </div>
+              </div>
+
+              {loan.status === 'pending' && (
+                <div className="flex gap-2 pt-4 border-t border-gray-100">
+                  <button
+                    onClick={() => handleApprove(loan.id)}
+                    className="flex-1 inline-flex items-center justify-center px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg transition"
+                  >
+                    <CheckCircle className="h-4 w-4 mr-2" />
+                    Approve
+                  </button>
+                  <button
+                    onClick={() => handleReject(loan.id)}
+                    className="flex-1 inline-flex items-center justify-center px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-medium rounded-lg transition"
+                  >
+                    <XCircle className="h-4 w-4 mr-2" />
+                    Reject
+                  </button>
+                </div>
+              )}
+
+              {loan.terms && (
+                <div className="mt-4 pt-4 border-t border-gray-100">
+                  <p className="text-xs text-gray-500 mb-1">Terms & Conditions</p>
+                  <p className="text-sm text-gray-700">{loan.terms}</p>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

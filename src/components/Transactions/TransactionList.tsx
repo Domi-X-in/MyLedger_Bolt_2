@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Database } from '../../lib/database.types';
-import { ArrowUpCircle, ArrowDownCircle, Filter, Download, Upload, Plus } from 'lucide-react';
+import { ArrowUpCircle, ArrowDownCircle, Filter, Download, Upload, Plus, Trash2, Edit } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 
@@ -50,6 +50,27 @@ export default function TransactionList({ onNew }: TransactionListProps) {
       console.error(error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDelete = async (transactionId: string) => {
+    if (!confirm('Are you sure you want to delete this transaction?')) {
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('transactions')
+        .delete()
+        .eq('id', transactionId);
+
+      if (error) throw error;
+
+      toast.success('Transaction deleted successfully');
+      fetchTransactions();
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to delete transaction');
+      console.error(error);
     }
   };
 
@@ -154,6 +175,9 @@ export default function TransactionList({ onNew }: TransactionListProps) {
                   <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Amount
                   </th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Actions
+                  </th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
@@ -192,6 +216,15 @@ export default function TransactionList({ onNew }: TransactionListProps) {
                             })}
                           </span>
                         </div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-right">
+                        <button
+                          onClick={() => handleDelete(transaction.id)}
+                          className="inline-flex items-center px-3 py-1 border border-red-300 text-red-700 bg-white rounded hover:bg-red-50 transition"
+                          title="Delete transaction"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
                       </td>
                     </tr>
                   );
