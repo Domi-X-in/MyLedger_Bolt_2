@@ -79,14 +79,27 @@ export default function TransactionForm({ onClose, onSuccess }: TransactionFormP
       if (transactionError) throw transactionError;
 
       if (transaction) {
+        const entryType = formData.is_income ? 'debit' : 'credit';
+        const counterEntryType = formData.is_income ? 'credit' : 'debit';
+
         const { error: entryError } = await supabase
           .from('transaction_entries')
-          .insert({
-            ledger_id: formData.ledger_id,
-            transaction_id: transaction.id,
-            amount: Math.abs(finalAmount),
-            entry_type: formData.is_income ? 'debit' : 'credit',
-          });
+          .insert([
+            {
+              ledger_id: formData.ledger_id,
+              transaction_id: transaction.id,
+              amount: Math.abs(finalAmount),
+              entry_type: entryType,
+              description: formData.description,
+            },
+            {
+              ledger_id: formData.ledger_id,
+              transaction_id: transaction.id,
+              amount: Math.abs(finalAmount),
+              entry_type: counterEntryType,
+              description: `${formData.is_income ? 'Income' : 'Expense'} offset`,
+            }
+          ]);
 
         if (entryError) throw entryError;
 

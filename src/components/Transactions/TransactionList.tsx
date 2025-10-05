@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Database } from '../../lib/database.types';
-import { ArrowUpCircle, ArrowDownCircle, Filter, Download, Upload, Plus, Trash2, CreditCard as Edit } from 'lucide-react';
+import { ArrowUpCircle, ArrowDownCircle, Filter, Download, Upload, Plus, Trash2, CreditCard as Edit, LayoutList, BookOpen } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
+import DoubleEntryView from './DoubleEntryView';
 
 type Transaction = Database['public']['Tables']['transactions']['Row'] & {
   category: Database['public']['Tables']['transaction_categories']['Row'] | null;
@@ -24,6 +25,7 @@ export default function TransactionList({ onNew }: TransactionListProps) {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'income' | 'expense'>('all');
   const [selectedLedger, setSelectedLedger] = useState<string>('all');
+  const [viewMode, setViewMode] = useState<'single' | 'double'>('single');
 
   useEffect(() => {
     fetchLedgers();
@@ -167,23 +169,55 @@ export default function TransactionList({ onNew }: TransactionListProps) {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <label htmlFor="ledger-filter" className="text-sm font-medium text-gray-700 whitespace-nowrap">
-            Filter by Ledger:
-          </label>
-          <select
-            id="ledger-filter"
-            value={selectedLedger}
-            onChange={(e) => setSelectedLedger(e.target.value)}
-            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white"
-          >
-            <option value="all">All Ledgers</option>
-            {ledgers.map((ledger) => (
-              <option key={ledger.id} value={ledger.id}>
-                {ledger.name}
-              </option>
-            ))}
-          </select>
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 justify-between">
+          <div className="flex items-center gap-2">
+            <label htmlFor="ledger-filter" className="text-sm font-medium text-gray-700 whitespace-nowrap">
+              Filter by Ledger:
+            </label>
+            <select
+              id="ledger-filter"
+              value={selectedLedger}
+              onChange={(e) => setSelectedLedger(e.target.value)}
+              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white"
+            >
+              <option value="all">All Ledgers</option>
+              {ledgers.map((ledger) => (
+                <option key={ledger.id} value={ledger.id}>
+                  {ledger.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium text-gray-700">View:</span>
+            <div className="flex rounded-lg border border-gray-300 overflow-hidden">
+              <button
+                onClick={() => setViewMode('single')}
+                className={`flex items-center gap-2 px-4 py-2 text-sm font-medium transition ${
+                  viewMode === 'single'
+                    ? 'bg-primary-600 text-white'
+                    : 'bg-white text-gray-700 hover:bg-gray-50'
+                }`}
+                title="Single Entry View - Amount vs Balance"
+              >
+                <LayoutList className="h-4 w-4" />
+                Single Entry
+              </button>
+              <button
+                onClick={() => setViewMode('double')}
+                className={`flex items-center gap-2 px-4 py-2 text-sm font-medium border-l border-gray-300 transition ${
+                  viewMode === 'double'
+                    ? 'bg-primary-600 text-white'
+                    : 'bg-white text-gray-700 hover:bg-gray-50'
+                }`}
+                title="Double Entry Accounting View"
+              >
+                <BookOpen className="h-4 w-4" />
+                Double Entry
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -212,6 +246,12 @@ export default function TransactionList({ onNew }: TransactionListProps) {
             Add Transaction
           </button>
         </div>
+      ) : viewMode === 'double' ? (
+        <DoubleEntryView
+          filter={filter}
+          selectedLedger={selectedLedger}
+          onDelete={handleDelete}
+        />
       ) : (
         <div className="bg-white rounded-lg shadow overflow-hidden">
           <div className="overflow-x-auto">
