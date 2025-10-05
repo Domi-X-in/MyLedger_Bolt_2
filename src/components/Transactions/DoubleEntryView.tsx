@@ -49,7 +49,7 @@ export default function DoubleEntryView({ filter, selectedLedger, onDelete }: Do
           ledger:ledger_id(name)
         `)
         .order('created_at', { ascending: false })
-        .limit(100);
+        .limit(500);
 
       if (selectedLedger !== 'all') {
         query = query.eq('ledger_id', selectedLedger);
@@ -97,134 +97,121 @@ export default function DoubleEntryView({ filter, selectedLedger, onDelete }: Do
     );
   }
 
-  const groupedEntries = entries.reduce((acc, entry) => {
-    if (!entry.transaction) return acc;
+  const calculateRunningBalance = (entries: TransactionEntry[]) => {
+    let balance = 0;
+    return entries.map(entry => {
+      if (entry.entry_type === 'debit') {
+        balance += Number(entry.amount);
+      } else {
+        balance -= Number(entry.amount);
+      }
+      return { ...entry, balance };
+    });
+  };
 
-    const txId = entry.transaction.id;
-    if (!acc[txId]) {
-      acc[txId] = {
-        transaction: entry.transaction,
-        entries: []
-      };
-    }
-    acc[txId].entries.push(entry);
-    return acc;
-  }, {} as Record<string, { transaction: any; entries: TransactionEntry[] }>);
+  const entriesWithBalance = calculateRunningBalance(entries);
 
   return (
-    <div className="space-y-4">
-      {Object.entries(groupedEntries).map(([txId, group]) => (
-        <div key={txId} className="bg-white rounded-lg shadow overflow-hidden">
-          <div className="bg-gray-50 px-6 py-3 border-b border-gray-200">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <span className="text-sm font-semibold text-gray-900">
-                  {format(new Date(group.transaction.transaction_date), 'MMM dd, yyyy')}
-                </span>
-                <span className="text-sm text-gray-600">•</span>
-                <span className="text-sm font-medium text-gray-700">
-                  {group.transaction.description}
-                </span>
-                {group.transaction.category && (
-                  <>
-                    <span className="text-sm text-gray-600">•</span>
-                    <span className="text-xs px-2 py-1 bg-blue-100 text-blue-700 rounded">
-                      {group.transaction.category.name}
+    <div className="bg-white rounded-lg shadow overflow-hidden">
+      <div className="overflow-x-auto">
+        <table className="min-w-full divide-y divide-gray-200">
+          <thead className="bg-gray-50">
+            <tr>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Date
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Account Ledger
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Description
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Category
+              </th>
+              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Debit
+              </th>
+              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Credit
+              </th>
+              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Balance
+              </th>
+              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Actions
+              </th>
+            </tr>
+          </thead>
+          <tbody className="bg-white divide-y divide-gray-200">
+            {entriesWithBalance.map((entry) => (
+              <tr key={entry.id} className="hover:bg-gray-50 transition">
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  {entry.transaction ? format(new Date(entry.transaction.transaction_date), 'MMM dd, yyyy') : '-'}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                  {entry.ledger?.name || '-'}
+                </td>
+                <td className="px-6 py-4 text-sm text-gray-600 max-w-xs truncate">
+                  {entry.description || entry.transaction?.description || '-'}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm">
+                  {entry.transaction?.category ? (
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                      {entry.transaction.category.name}
                     </span>
-                  </>
-                )}
-              </div>
-              <button
-                onClick={() => onDelete(txId)}
-                className="inline-flex items-center px-3 py-1 border border-red-300 text-red-700 bg-white rounded hover:bg-red-50 transition"
-                title="Delete transaction"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="min-w-full">
-              <thead className="bg-gray-100">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
-                    Account (Ledger)
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
-                    Description
-                  </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-600 uppercase tracking-wider">
-                    Debit
-                  </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-600 uppercase tracking-wider">
-                    Credit
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {group.entries.map((entry) => (
-                  <tr key={entry.id}>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                      {entry.ledger?.name || '-'}
-                    </td>
-                    <td className="px-6 py-4 text-sm text-gray-600">
-                      {entry.description || group.transaction.description}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-right">
-                      {entry.entry_type === 'debit' ? (
-                        <span className="font-semibold text-gray-900">
-                          ${entry.amount.toLocaleString('en-US', {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}
-                        </span>
-                      ) : (
-                        <span className="text-gray-400">-</span>
-                      )}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-right">
-                      {entry.entry_type === 'credit' ? (
-                        <span className="font-semibold text-gray-900">
-                          ${entry.amount.toLocaleString('en-US', {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}
-                        </span>
-                      ) : (
-                        <span className="text-gray-400">-</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-                <tr className="bg-gray-50 font-semibold">
-                  <td colSpan={2} className="px-6 py-3 text-sm text-gray-700 text-right">
-                    Total:
-                  </td>
-                  <td className="px-6 py-3 whitespace-nowrap text-sm text-right text-gray-900">
-                    ${group.entries
-                      .filter(e => e.entry_type === 'debit')
-                      .reduce((sum, e) => sum + Number(e.amount), 0)
-                      .toLocaleString('en-US', {
+                  ) : (
+                    <span className="text-gray-400">-</span>
+                  )}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-right">
+                  {entry.entry_type === 'debit' ? (
+                    <span className="font-semibold text-income-600">
+                      ${entry.amount.toLocaleString('en-US', {
                         minimumFractionDigits: 2,
                         maximumFractionDigits: 2,
                       })}
-                  </td>
-                  <td className="px-6 py-3 whitespace-nowrap text-sm text-right text-gray-900">
-                    ${group.entries
-                      .filter(e => e.entry_type === 'credit')
-                      .reduce((sum, e) => sum + Number(e.amount), 0)
-                      .toLocaleString('en-US', {
+                    </span>
+                  ) : (
+                    <span className="text-gray-400">-</span>
+                  )}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-right">
+                  {entry.entry_type === 'credit' ? (
+                    <span className="font-semibold text-expense-600">
+                      ${entry.amount.toLocaleString('en-US', {
                         minimumFractionDigits: 2,
                         maximumFractionDigits: 2,
                       })}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      ))}
+                    </span>
+                  ) : (
+                    <span className="text-gray-400">-</span>
+                  )}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-right">
+                  <span className={`font-semibold ${entry.balance >= 0 ? 'text-gray-900' : 'text-red-600'}`}>
+                    ${Math.abs(entry.balance).toLocaleString('en-US', {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
+                  </span>
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-right text-sm">
+                  {entry.transaction && (
+                    <button
+                      onClick={() => onDelete(entry.transaction!.id)}
+                      className="text-red-600 hover:text-red-900 transition"
+                      title="Delete transaction"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
