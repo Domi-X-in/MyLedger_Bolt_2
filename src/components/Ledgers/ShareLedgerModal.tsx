@@ -42,7 +42,7 @@ export default function ShareLedgerModal({ ledger, onClose, onSuccess }: ShareLe
         .from('ledger_permissions')
         .select(`
           *,
-          user:users(*)
+          user:users!ledger_permissions_user_id_fkey(*)
         `)
         .eq('ledger_id', ledger.id)
         .order('created_at', { ascending: false });
