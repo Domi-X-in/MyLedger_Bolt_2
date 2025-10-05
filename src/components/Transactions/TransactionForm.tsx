@@ -257,7 +257,12 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
                   : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
               }`}
             >
-              Income
+              <div className="flex flex-col items-center">
+                <span>Income</span>
+                <span className={`text-[10px] mt-0.5 font-normal ${
+                  formData.is_income ? 'text-white/80' : 'text-gray-500'
+                }`}>Money is coming in</span>
+              </div>
             </button>
             <button
               type="button"
@@ -268,7 +273,12 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
                   : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
               }`}
             >
-              Expense
+              <div className="flex flex-col items-center">
+                <span>Expense</span>
+                <span className={`text-[10px] mt-0.5 font-normal ${
+                  !formData.is_income ? 'text-white/80' : 'text-gray-500'
+                }`}>Money is going out</span>
+              </div>
             </button>
           </div>
 
