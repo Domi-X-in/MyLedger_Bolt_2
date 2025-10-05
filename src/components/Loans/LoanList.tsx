@@ -133,19 +133,19 @@ export default function LoanList() {
     }
 
     try {
-      const { data, error } = await supabase
+      const { data: repayments, error } = await supabase
         .from('loan_repayments')
         .select(`
           *,
           paid_by_user:paid_by(email)
         `)
         .eq('loan_request_id', loanId)
-        .order('payment_date', { ascending: false });
+        .order('payment_date', { ascending: true });
 
       if (error) throw error;
 
-      if (data) {
-        setLoanHistory(prev => ({ ...prev, [loanId]: data as any }));
+      if (repayments) {
+        setLoanHistory(prev => ({ ...prev, [loanId]: repayments as any }));
       }
     } catch (error) {
       console.error('Failed to fetch loan history:', error);
@@ -358,55 +358,44 @@ export default function LoanList() {
                   </button>
 
                   {expandedLoanId === loan.id && (
-                    <div className="mt-4 space-y-3">
-                      {loanHistory[loan.id]?.length > 0 ? (
-                        loanHistory[loan.id].map((repayment) => (
-                          <div
-                            key={repayment.id}
-                            className="bg-gray-50 rounded-lg p-4 border border-gray-200"
-                          >
-                            <div className="flex items-center justify-between mb-2">
-                              <div className="flex items-center gap-2">
-                                <DollarSign className="h-4 w-4 text-green-600" />
-                                <span className="font-semibold text-gray-900">
-                                  ${Number(repayment.payment_amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                </span>
-                              </div>
-                              <span className="text-xs text-gray-500">
+                    <div className="mt-4 overflow-x-auto">
+                      <table className="w-full text-sm">
+                        <thead>
+                          <tr className="border-b border-gray-200">
+                            <th className="text-left py-2 px-3 font-semibold text-gray-700">Date</th>
+                            <th className="text-right py-2 px-3 font-semibold text-gray-700">Payment Amount</th>
+                            <th className="text-right py-2 px-3 font-semibold text-gray-700">Remaining Balance</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr className="border-b border-gray-100 bg-blue-50">
+                            <td className="py-3 px-3 text-gray-700">
+                              {loan.approved_at ? format(new Date(loan.approved_at), 'MMM dd, yyyy') : format(new Date(loan.requested_at), 'MMM dd, yyyy')}
+                            </td>
+                            <td className="py-3 px-3 text-right font-medium text-blue-700">
+                              Loan Disbursed
+                            </td>
+                            <td className="py-3 px-3 text-right font-semibold text-gray-900">
+                              ${(Number(loan.amount) + (Number(loan.amount) * Number(loan.interest_rate) / 100)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </td>
+                          </tr>
+                          {loanHistory[loan.id]?.slice().reverse().map((repayment) => (
+                            <tr key={repayment.id} className="border-b border-gray-100 hover:bg-gray-50">
+                              <td className="py-3 px-3 text-gray-700">
                                 {format(new Date(repayment.payment_date), 'MMM dd, yyyy')}
-                              </span>
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-3 text-xs">
-                              <div>
-                                <span className="text-gray-500">Principal:</span>
-                                <span className="ml-1 font-medium text-gray-700">
-                                  ${Number(repayment.principal_amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                </span>
-                              </div>
-                              <div>
-                                <span className="text-gray-500">Interest:</span>
-                                <span className="ml-1 font-medium text-gray-700">
-                                  ${Number(repayment.interest_amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                </span>
-                              </div>
-                              <div className="col-span-2">
-                                <span className="text-gray-500">Remaining Balance:</span>
-                                <span className="ml-1 font-medium text-gray-700">
-                                  ${Number(repayment.remaining_balance).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                </span>
-                              </div>
-                            </div>
-
-                            {repayment.notes && (
-                              <div className="mt-2 pt-2 border-t border-gray-200">
-                                <p className="text-xs text-gray-600 italic">{repayment.notes}</p>
-                              </div>
-                            )}
-                          </div>
-                        ))
-                      ) : (
-                        <div className="text-center py-4 text-sm text-gray-500">
+                              </td>
+                              <td className="py-3 px-3 text-right font-medium text-green-600">
+                                ${Number(repayment.payment_amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              </td>
+                              <td className="py-3 px-3 text-right font-semibold text-gray-900">
+                                ${Number(repayment.remaining_balance).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      {(!loanHistory[loan.id] || loanHistory[loan.id].length === 0) && (
+                        <div className="text-center py-4 text-sm text-gray-500 border-t border-gray-100">
                           No payments recorded yet
                         </div>
                       )}
