@@ -12,8 +12,13 @@ type LoanRequest = Database['public']['Tables']['loan_requests']['Row'] & {
   requester: { email: string };
 };
 
+type LoanWithPayments = LoanRequest & {
+  totalPaid: number;
+  remainingBalance: number;
+};
+
 export default function LoanList() {
-  const [loans, setLoans] = useState<LoanRequest[]>([]);
+  const [loans, setLoans] = useState<LoanWithPayments[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'pending' | 'approved' | 'active' | 'completed'>('all');
   const [paymentLoan, setPaymentLoan] = useState<LoanRequest | null>(null);
@@ -42,7 +47,31 @@ export default function LoanList() {
       const { data, error } = await query;
 
       if (error) throw error;
-      if (data) setLoans(data as any);
+
+      if (data) {
+        const loansWithPayments = await Promise.all(
+          data.map(async (loan) => {
+            const { data: repayments } = await supabase
+              .from('loan_repayments')
+              .select('payment_amount')
+              .eq('loan_request_id', loan.id);
+
+            const totalPaid = repayments?.reduce((sum, r) => sum + Number(r.payment_amount), 0) || 0;
+            const loanAmount = Number(loan.amount);
+            const interestAmount = loanAmount * (Number(loan.interest_rate) / 100);
+            const totalAmount = loanAmount + interestAmount;
+            const remainingBalance = totalAmount - totalPaid;
+
+            return {
+              ...loan,
+              totalPaid,
+              remainingBalance,
+            } as LoanWithPayments;
+          })
+        );
+
+        setLoans(loansWithPayments);
+      }
     } catch (error: any) {
       toast.error('Failed to load loans');
       console.error(error);
@@ -171,6 +200,46 @@ export default function LoanList() {
                   )}
                 </div>
               </div>
+
+              {(loan.status === 'approved' || loan.status === 'active' || loan.status === 'completed') && (
+                <div className="mb-4 p-4 bg-gradient-to-r from-blue-50 to-blue-100 rounded-lg border border-blue-200">
+                  <div className="flex items-center justify-center text-sm font-mono">
+                    <span className="font-semibold text-blue-900">
+                      ${loan.remainingBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                    <span className="mx-2 text-blue-700">=</span>
+                    <span className="text-blue-800">
+                      ${parseFloat(loan.amount as any).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                    {Number(loan.interest_rate) > 0 && (
+                      <>
+                        <span className="mx-2 text-blue-700">+</span>
+                        <span className="text-blue-800">
+                          ${(parseFloat(loan.amount as any) * (Number(loan.interest_rate) / 100)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </span>
+                        <span className="mx-1 text-xs text-blue-600">({loan.interest_rate}%)</span>
+                      </>
+                    )}
+                    <span className="mx-2 text-blue-700">−</span>
+                    <span className="text-blue-800">
+                      ${loan.totalPaid.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-center gap-4 mt-2 text-xs text-blue-700">
+                    <span>Remaining Balance</span>
+                    <span>=</span>
+                    <span>Loan Amount</span>
+                    {Number(loan.interest_rate) > 0 && (
+                      <>
+                        <span>+</span>
+                        <span>Interest</span>
+                      </>
+                    )}
+                    <span>−</span>
+                    <span>Total Paid</span>
+                  </div>
+                </div>
+              )}
 
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 py-4 border-t border-gray-100">
                 <div>
