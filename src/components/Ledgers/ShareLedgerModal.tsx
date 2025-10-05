@@ -23,6 +23,8 @@ export default function ShareLedgerModal({ ledger, onClose, onSuccess }: ShareLe
   const [permissions, setPermissions] = useState<LedgerPermissionWithUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentUserId, setCurrentUserId] = useState<string>('');
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [selectedRole, setSelectedRole] = useState<'viewer' | 'editor' | 'owner'>('viewer');
 
   useEffect(() => {
     fetchPermissions();
@@ -58,7 +60,19 @@ export default function ShareLedgerModal({ ledger, onClose, onSuccess }: ShareLe
     }
   };
 
-  const handleAddUser = async (user: User, role: 'editor' | 'viewer' = 'viewer') => {
+  const handleSelectUser = (user: User) => {
+    setSelectedUser(user);
+    setSelectedRole('viewer');
+  };
+
+  const handleCancelSelection = () => {
+    setSelectedUser(null);
+    setSelectedRole('viewer');
+  };
+
+  const handleConfirmShare = async () => {
+    if (!selectedUser) return;
+
     try {
       const { data: { user: currentUser } } = await supabase.auth.getUser();
 
@@ -68,8 +82,8 @@ export default function ShareLedgerModal({ ledger, onClose, onSuccess }: ShareLe
         .from('ledger_permissions')
         .insert({
           ledger_id: ledger.id,
-          user_id: user.id,
-          role: role,
+          user_id: selectedUser.id,
+          role: selectedRole,
           granted_by: currentUser.id,
         });
 
@@ -80,7 +94,9 @@ export default function ShareLedgerModal({ ledger, onClose, onSuccess }: ShareLe
         .update({ is_shared: true })
         .eq('id', ledger.id);
 
-      toast.success(`Shared with ${user.email}`);
+      toast.success(`Shared with ${selectedUser.email}`);
+      setSelectedUser(null);
+      setSelectedRole('viewer');
       fetchPermissions();
       onSuccess();
     } catch (error: any) {
@@ -163,13 +179,101 @@ export default function ShareLedgerModal({ ledger, onClose, onSuccess }: ShareLe
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Add People
             </label>
-            <UserSearch
-              onSelect={(user) => handleAddUser(user, 'viewer')}
-              excludeUserIds={excludedUserIds}
-            />
-            <p className="text-xs text-gray-500 mt-2">
-              Search for users by email to share this ledger
-            </p>
+            {!selectedUser ? (
+              <>
+                <UserSearch
+                  onSelect={handleSelectUser}
+                  excludeUserIds={excludedUserIds}
+                />
+                <p className="text-xs text-gray-500 mt-2">
+                  Search for users by email to share this ledger
+                </p>
+              </>
+            ) : (
+              <div className="border-2 border-primary-500 rounded-lg p-4 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="font-medium text-gray-900">{selectedUser.email}</div>
+                    {selectedUser.full_name && (
+                      <div className="text-sm text-gray-500">{selectedUser.full_name}</div>
+                    )}
+                  </div>
+                  <button
+                    onClick={handleCancelSelection}
+                    className="text-gray-400 hover:text-gray-600"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Select Permission Level
+                  </label>
+                  <div className="space-y-2">
+                    <label className="flex items-start gap-3 p-3 border-2 rounded-lg cursor-pointer hover:bg-gray-50 transition">
+                      <input
+                        type="radio"
+                        name="role"
+                        value="viewer"
+                        checked={selectedRole === 'viewer'}
+                        onChange={(e) => setSelectedRole(e.target.value as 'viewer' | 'editor' | 'owner')}
+                        className="mt-1"
+                      />
+                      <div className="flex-1">
+                        <div className="font-medium text-gray-900">Viewer</div>
+                        <div className="text-sm text-gray-600">Can view transactions and balances</div>
+                      </div>
+                    </label>
+
+                    <label className="flex items-start gap-3 p-3 border-2 rounded-lg cursor-pointer hover:bg-gray-50 transition">
+                      <input
+                        type="radio"
+                        name="role"
+                        value="editor"
+                        checked={selectedRole === 'editor'}
+                        onChange={(e) => setSelectedRole(e.target.value as 'viewer' | 'editor' | 'owner')}
+                        className="mt-1"
+                      />
+                      <div className="flex-1">
+                        <div className="font-medium text-gray-900">Editor</div>
+                        <div className="text-sm text-gray-600">Can add, edit, and delete transactions</div>
+                      </div>
+                    </label>
+
+                    <label className="flex items-start gap-3 p-3 border-2 rounded-lg cursor-pointer hover:bg-gray-50 transition">
+                      <input
+                        type="radio"
+                        name="role"
+                        value="owner"
+                        checked={selectedRole === 'owner'}
+                        onChange={(e) => setSelectedRole(e.target.value as 'viewer' | 'editor' | 'owner')}
+                        className="mt-1"
+                      />
+                      <div className="flex-1">
+                        <div className="font-medium text-gray-900">Owner</div>
+                        <div className="text-sm text-gray-600">Full control including sharing and deletion</div>
+                      </div>
+                    </label>
+                  </div>
+                </div>
+
+                <div className="flex gap-2">
+                  <button
+                    onClick={handleCancelSelection}
+                    className="flex-1 px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg font-medium transition"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleConfirmShare}
+                    className="flex-1 px-4 py-2 text-white bg-primary-600 hover:bg-primary-700 rounded-lg font-medium transition"
+                  >
+                    Share Ledger
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           <div>
