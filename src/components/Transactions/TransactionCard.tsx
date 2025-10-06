@@ -1,0 +1,94 @@
+import { format } from 'date-fns';
+import { ArrowUpCircle, ArrowDownCircle, BookOpen } from 'lucide-react';
+import SwipeableCard from './SwipeableCard';
+
+interface Transaction {
+  id: string;
+  transaction_date: string;
+  description: string;
+  amount: number;
+  notes?: string;
+  runningBalance?: number;
+  ledger?: {
+    id: string;
+    name: string;
+  };
+  category?: {
+    id: string;
+    name: string;
+  };
+}
+
+interface TransactionCardProps {
+  transaction: Transaction;
+  onEdit: () => void;
+  onDelete: () => void;
+}
+
+export default function TransactionCard({ transaction, onEdit, onDelete }: TransactionCardProps) {
+  const isIncome = transaction.amount > 0;
+
+  return (
+    <SwipeableCard onEdit={onEdit} onDelete={onDelete}>
+      <div
+        className={`border-l-4 ${
+          isIncome ? 'border-income-500' : 'border-expense-500'
+        } p-3 space-y-1`}
+      >
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <span className="text-xs text-gray-500 whitespace-nowrap">
+              {format(new Date(transaction.transaction_date), 'MMM dd')}
+            </span>
+            {transaction.category && (
+              <span className="text-xs bg-gray-100 text-gray-700 px-2 py-0.5 rounded-full truncate">
+                {transaction.category.name}
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-1 flex-shrink-0">
+            {isIncome ? (
+              <ArrowUpCircle className="h-4 w-4 text-income-600" />
+            ) : (
+              <ArrowDownCircle className="h-4 w-4 text-expense-600" />
+            )}
+            <span
+              className={`text-base font-bold ${
+                isIncome ? 'text-income-600' : 'text-expense-600'
+              }`}
+            >
+              ${Math.abs(transaction.amount).toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })}
+            </span>
+          </div>
+        </div>
+
+        <div className="text-sm font-medium text-gray-900 truncate">
+          {transaction.description}
+        </div>
+
+        {transaction.notes && (
+          <div className="text-xs text-gray-500 truncate">
+            {transaction.notes}
+          </div>
+        )}
+
+        <div className="flex items-center justify-between text-xs text-gray-500 pt-1">
+          <div className="flex items-center gap-1 truncate">
+            <BookOpen className="h-3 w-3 flex-shrink-0" />
+            <span className="truncate">{transaction.ledger?.name || '-'}</span>
+          </div>
+          <span className="font-medium text-gray-700 flex-shrink-0">
+            Bal: $
+            {(transaction.runningBalance || 0).toLocaleString('en-US', {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })}
+          </span>
+        </div>
+      </div>
+    </SwipeableCard>
+  );
+}

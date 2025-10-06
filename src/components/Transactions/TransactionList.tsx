@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Database } from '../../lib/database.types';
-import { ArrowUpCircle, ArrowDownCircle, Filter, Download, Upload, Plus, Trash2, CreditCard as EditIcon, LayoutList, BookOpen } from 'lucide-react';
+import { ArrowUpCircle, ArrowDownCircle, Filter, Download, Upload, Plus, Trash2, CreditCard as EditIcon, LayoutList, BookOpen, MoreVertical } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 import DoubleEntryView from './DoubleEntryView';
 import TransactionForm from './TransactionForm';
 import ImportExportButtons from './ImportExportButtons';
+import TransactionCard from './TransactionCard';
+import ActionMenu from './ActionMenu';
 
 type Transaction = Database['public']['Tables']['transactions']['Row'] & {
   category: Database['public']['Tables']['transaction_categories']['Row'] | null;
@@ -32,6 +34,10 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
   const [viewMode, setViewMode] = useState<'single' | 'double'>('single');
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
   const [showNewForm, setShowNewForm] = useState(initialShowNew);
+  const [isActionMenuOpen, setIsActionMenuOpen] = useState(false);
+  const [importFileInputRef] = useState<React.RefObject<HTMLInputElement>>({
+    current: null,
+  });
 
   useEffect(() => {
     fetchLedgers();
@@ -165,113 +171,139 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
         />
       )}
 
-      <div className="space-y-6">
-        <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => setFilter('all')}
-            className={`px-4 py-2 rounded-lg font-medium transition ${
-              filter === 'all'
-                ? 'bg-primary-600 text-white'
-                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-            }`}
-            title="All"
-          >
-            <span className="hidden sm:inline">All</span>
-            <Filter className="h-5 w-5 sm:hidden" />
-          </button>
-          <button
-            onClick={() => setFilter('income')}
-            className={`px-4 py-2 rounded-lg font-medium transition ${
-              filter === 'income'
-                ? 'bg-income-600 text-white'
-                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-            }`}
-            title="Income"
-          >
-            <span className="hidden sm:inline">Income</span>
-            <ArrowUpCircle className="h-5 w-5 sm:hidden" />
-          </button>
-          <button
-            onClick={() => setFilter('expense')}
-            className={`px-4 py-2 rounded-lg font-medium transition ${
-              filter === 'expense'
-                ? 'bg-expense-600 text-white'
-                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-            }`}
-            title="Expenses"
-          >
-            <span className="hidden sm:inline">Expenses</span>
-            <ArrowDownCircle className="h-5 w-5 sm:hidden" />
-          </button>
+      <div className="space-y-4">
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => setFilter('all')}
+                className={`px-3 py-1.5 text-xs font-medium rounded-lg transition ${
+                  filter === 'all'
+                    ? 'bg-primary-600 text-white'
+                    : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                }`}
+              >
+                All
+              </button>
+              <button
+                onClick={() => setFilter('income')}
+                className={`px-3 py-1.5 text-xs font-medium rounded-lg transition ${
+                  filter === 'income'
+                    ? 'bg-income-600 text-white'
+                    : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                }`}
+              >
+                Income
+              </button>
+              <button
+                onClick={() => setFilter('expense')}
+                className={`px-3 py-1.5 text-xs font-medium rounded-lg transition ${
+                  filter === 'expense'
+                    ? 'bg-expense-600 text-white'
+                    : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                }`}
+              >
+                Expenses
+              </button>
+            </div>
 
-          <div className="h-8 w-px bg-gray-300 mx-1 hidden sm:block"></div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleNewClick}
+                className="inline-flex items-center px-3 py-1.5 md:px-4 md:py-2 bg-primary-600 hover:bg-primary-700 text-white text-xs md:text-sm font-semibold rounded-lg transition"
+              >
+                <Plus className="h-4 w-4 md:mr-2" />
+                <span className="hidden md:inline">New Transaction</span>
+              </button>
 
-          <button
-            onClick={handleNewClick}
-            className="inline-flex items-center px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg transition"
-            title="New Transaction"
-          >
-            <Plus className="h-5 w-5 sm:mr-2" />
-            <span className="hidden sm:inline">New Transaction</span>
-          </button>
-          <ImportExportButtons
-            onImportSuccess={fetchTransactions}
-            selectedLedgerId={selectedLedger !== 'all' ? selectedLedger : undefined}
-          />
-        </div>
+              <button
+                onClick={() => setIsActionMenuOpen(true)}
+                className="md:hidden inline-flex items-center px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold rounded-lg transition"
+              >
+                <MoreVertical className="h-4 w-4" />
+              </button>
 
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 justify-between">
-          <div className="flex items-center gap-2">
-            <label htmlFor="ledger-filter" className="text-sm font-medium text-gray-700 whitespace-nowrap">
-              Filter by Ledger:
-            </label>
-            <select
-              id="ledger-filter"
-              value={selectedLedger}
-              onChange={(e) => setSelectedLedger(e.target.value)}
-              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white"
-            >
-              <option value="all">All Ledgers</option>
-              {ledgers.map((ledger) => (
-                <option key={ledger.id} value={ledger.id}>
-                  {ledger.name}
-                </option>
-              ))}
-            </select>
+              <div className="hidden md:flex">
+                <ImportExportButtons
+                  onImportSuccess={fetchTransactions}
+                  selectedLedgerId={selectedLedger !== 'all' ? selectedLedger : undefined}
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-medium text-gray-700">View:</span>
-            <div className="flex rounded-lg border border-gray-300 overflow-hidden">
-              <button
-                onClick={() => setViewMode('single')}
-                className={`flex items-center gap-2 px-4 py-2 text-sm font-medium transition ${
-                  viewMode === 'single'
-                    ? 'bg-primary-600 text-white'
-                    : 'bg-white text-gray-700 hover:bg-gray-50'
-                }`}
-                title="Single Entry View - Amount vs Balance"
+          <div className="hidden md:flex flex-col sm:flex-row items-start sm:items-center gap-4 justify-between">
+            <div className="flex items-center gap-2">
+              <label htmlFor="ledger-filter" className="text-sm font-medium text-gray-700 whitespace-nowrap">
+                Filter by Ledger:
+              </label>
+              <select
+                id="ledger-filter"
+                value={selectedLedger}
+                onChange={(e) => setSelectedLedger(e.target.value)}
+                className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white"
               >
-                <LayoutList className="h-4 w-4" />
-                Single Entry
-              </button>
-              <button
-                onClick={() => setViewMode('double')}
-                className={`flex items-center gap-2 px-4 py-2 text-sm font-medium border-l border-gray-300 transition ${
-                  viewMode === 'double'
-                    ? 'bg-primary-600 text-white'
-                    : 'bg-white text-gray-700 hover:bg-gray-50'
-                }`}
-                title="Double Entry Accounting View"
-              >
-                <BookOpen className="h-4 w-4" />
-                Double Entry
-              </button>
+                <option value="all">All Ledgers</option>
+                {ledgers.map((ledger) => (
+                  <option key={ledger.id} value={ledger.id}>
+                    {ledger.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium text-gray-700">View:</span>
+              <div className="flex rounded-lg border border-gray-300 overflow-hidden">
+                <button
+                  onClick={() => setViewMode('single')}
+                  className={`flex items-center gap-2 px-4 py-2 text-sm font-medium transition ${
+                    viewMode === 'single'
+                      ? 'bg-primary-600 text-white'
+                      : 'bg-white text-gray-700 hover:bg-gray-50'
+                  }`}
+                  title="Single Entry View - Amount vs Balance"
+                >
+                  <LayoutList className="h-4 w-4" />
+                  Single Entry
+                </button>
+                <button
+                  onClick={() => setViewMode('double')}
+                  className={`flex items-center gap-2 px-4 py-2 text-sm font-medium border-l border-gray-300 transition ${
+                    viewMode === 'double'
+                      ? 'bg-primary-600 text-white'
+                      : 'bg-white text-gray-700 hover:bg-gray-50'
+                  }`}
+                  title="Double Entry Accounting View"
+                >
+                  <BookOpen className="h-4 w-4" />
+                  Double Entry
+                </button>
+              </div>
             </div>
           </div>
         </div>
       </div>
+
+      <ActionMenu
+        isOpen={isActionMenuOpen}
+        onClose={() => setIsActionMenuOpen(false)}
+        onDownloadTemplate={() => {
+          const link = document.createElement('a');
+          link.href = 'data:text/csv;charset=utf-8,Date,Description,Amount,Category,Ledger,Notes\n2024-01-01,Sample Transaction,100.00,Income,Cash,Optional notes';
+          link.download = 'transaction_template.csv';
+          link.click();
+        }}
+        onImport={() => {
+          const input = document.createElement('input');
+          input.type = 'file';
+          input.accept = '.csv';
+          input.click();
+        }}
+        onExport={() => {
+          toast.success('Export feature coming soon');
+        }}
+      />
 
       {transactions.length === 0 ? (
         <div className="bg-white rounded-lg shadow p-12 text-center">
@@ -299,15 +331,29 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
           </button>
         </div>
       ) : viewMode === 'double' ? (
-        <DoubleEntryView
-          filter={filter}
-          selectedLedger={selectedLedger}
-          onDelete={handleDelete}
-        />
+        <div className="hidden md:block">
+          <DoubleEntryView
+            filter={filter}
+            selectedLedger={selectedLedger}
+            onDelete={handleDelete}
+          />
+        </div>
       ) : (
-        <div className="bg-white rounded-lg shadow overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
+        <>
+          <div className="md:hidden space-y-2">
+            {transactions.map((transaction) => (
+              <TransactionCard
+                key={transaction.id}
+                transaction={transaction}
+                onEdit={() => setEditingTransaction(transaction)}
+                onDelete={() => handleDelete(transaction.id)}
+              />
+            ))}
+          </div>
+
+          <div className="hidden md:block bg-white rounded-lg shadow overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -400,11 +446,11 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                   );
                 })}
               </tbody>
-            </table>
+              </table>
+            </div>
           </div>
-        </div>
+        </>
       )}
-      </div>
     </>
   );
 }
