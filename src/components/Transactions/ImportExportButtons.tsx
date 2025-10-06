@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Download, Upload, FileText } from 'lucide-react';
 import Papa from 'papaparse';
 import { supabase } from '../../lib/supabase';
@@ -25,7 +25,38 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
   const { user } = useAuth();
   const [importing, setImporting] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [importProgress, setImportProgress] = useState({ current: 0, total: 0, message: '' });
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const funnyMessages = [
+    "Counting your beans...",
+    "Interrogating the numbers...",
+    "Teaching transactions to behave...",
+    "Herding cats into ledgers...",
+    "Convincing the database...",
+    "Summoning the spreadsheet spirits...",
+    "Performing financial wizardry...",
+    "Negotiating with the CSV...",
+    "Translating money-speak...",
+    "Organizing the chaos...",
+    "Making numbers dance...",
+    "Caffeinating the transactions...",
+    "Convincing zeros to be heroes...",
+    "Wrangling wild transactions...",
+    "Teaching ledgers new tricks..."
+  ];
+
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    if (importing && importProgress.total > 0) {
+      let messageIndex = 0;
+      interval = setInterval(() => {
+        messageIndex = (messageIndex + 1) % funnyMessages.length;
+        setImportProgress(prev => ({ ...prev, message: funnyMessages[messageIndex] }));
+      }, 2000);
+    }
+    return () => clearInterval(interval);
+  }, [importing, importProgress.total]);
 
   const handleDownloadTemplate = () => {
     const templateData = [
@@ -136,6 +167,7 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
 
     try {
       setImporting(true);
+      setImportProgress({ current: 0, total: 0, message: funnyMessages[0] });
 
       Papa.parse<Transaction>(file, {
         header: true,
@@ -144,10 +176,12 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
           try {
             const errors: string[] = [];
             const transactions: any[] = [];
+            setImportProgress({ current: 0, total: results.data.length, message: funnyMessages[0] });
 
             for (let i = 0; i < results.data.length; i++) {
               const row = results.data[i];
               const rowNum = i + 2;
+              setImportProgress(prev => ({ ...prev, current: i + 1 }));
 
               if (!row.date || !row.ledger || !row.amount) {
                 errors.push(`Row ${rowNum}: Missing required fields (date, ledger, amount)`);
@@ -260,6 +294,7 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
             toast.error('Failed to import transactions');
           } finally {
             setImporting(false);
+            setImportProgress({ current: 0, total: 0, message: '' });
             if (fileInputRef.current) {
               fileInputRef.current.value = '';
             }
@@ -269,50 +304,76 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
           console.error('Parse error:', error);
           toast.error('Failed to parse CSV file');
           setImporting(false);
+          setImportProgress({ current: 0, total: 0, message: '' });
         },
       });
     } catch (error) {
       console.error('Import error:', error);
       toast.error('Failed to import transactions');
       setImporting(false);
+      setImportProgress({ current: 0, total: 0, message: '' });
     }
   };
 
   return (
-    <div className="flex flex-wrap gap-2">
-      <button
-        onClick={handleDownloadTemplate}
-        className="inline-flex items-center px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium rounded-lg transition text-sm"
-      >
-        <FileText className="h-4 w-4 mr-2" />
-        Download Template
-      </button>
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        <button
+          onClick={handleDownloadTemplate}
+          className="inline-flex items-center px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium rounded-lg transition text-sm"
+        >
+          <FileText className="h-4 w-4 mr-2" />
+          Download Template
+        </button>
 
-      <button
-        onClick={() => fileInputRef.current?.click()}
-        disabled={importing}
-        className="inline-flex items-center px-3 py-2 bg-income-600 hover:bg-income-700 text-white font-medium rounded-lg transition disabled:opacity-50 text-sm"
-      >
-        <Upload className="h-4 w-4 mr-2" />
-        {importing ? 'Importing...' : 'Import CSV'}
-      </button>
+        <button
+          onClick={() => fileInputRef.current?.click()}
+          disabled={importing}
+          className="inline-flex items-center px-3 py-2 bg-income-600 hover:bg-income-700 text-white font-medium rounded-lg transition disabled:opacity-50 text-sm"
+        >
+          <Upload className="h-4 w-4 mr-2" />
+          {importing ? 'Importing...' : 'Import CSV'}
+        </button>
 
-      <button
-        onClick={handleExport}
-        disabled={exporting}
-        className="inline-flex items-center px-3 py-2 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-lg transition disabled:opacity-50 text-sm"
-      >
-        <Download className="h-4 w-4 mr-2" />
-        {exporting ? 'Exporting...' : 'Export CSV'}
-      </button>
+        <button
+          onClick={handleExport}
+          disabled={exporting}
+          className="inline-flex items-center px-3 py-2 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-lg transition disabled:opacity-50 text-sm"
+        >
+          <Download className="h-4 w-4 mr-2" />
+          {exporting ? 'Exporting...' : 'Export CSV'}
+        </button>
 
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept=".csv"
-        onChange={handleImport}
-        className="hidden"
-      />
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".csv"
+          onChange={handleImport}
+          className="hidden"
+        />
+      </div>
+
+      {importing && importProgress.total > 0 && (
+        <div className="bg-gradient-to-r from-income-50 to-primary-50 border-2 border-income-300 rounded-lg p-4 shadow-sm">
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-sm font-semibold text-gray-800">
+              {importProgress.message}
+            </p>
+            <p className="text-sm font-medium text-gray-700">
+              {importProgress.current} / {importProgress.total}
+            </p>
+          </div>
+          <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden shadow-inner">
+            <div
+              className="bg-gradient-to-r from-income-500 to-income-600 h-3 rounded-full transition-all duration-300 ease-out shadow-sm"
+              style={{ width: `${(importProgress.current / importProgress.total) * 100}%` }}
+            />
+          </div>
+          <p className="text-xs text-gray-600 mt-2 text-center italic">
+            Please don't close this window or refresh the page
+          </p>
+        </div>
+      )}
     </div>
   );
 }
