@@ -148,7 +148,9 @@ export default function Dashboard() {
           <LedgerBalancesChart />
         </div>
 
-        <RecentTransactions />
+        <div className="hidden md:block">
+          <RecentTransactions />
+        </div>
       </div>
     </MainLayout>
   );
