@@ -34,45 +34,35 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
         ledger: 'Personal Checking',
         amount: '1500.00',
         type: 'Income',
-        description: 'Monthly Salary',
-        reference: 'SAL-2025-01',
-        notes: 'January salary payment'
+        description: 'Monthly Salary'
       },
       {
         date: '2025-01-16',
         ledger: 'Personal Checking',
         amount: '-45.50',
         type: 'Expense',
-        description: 'Groceries',
-        reference: 'GRC-001',
-        notes: 'Weekly grocery shopping'
+        description: 'Groceries'
       },
       {
         date: '2025-01-20',
         ledger: 'Business Account',
         amount: '2500.00',
         type: 'Income',
-        description: 'Client Payment',
-        reference: 'INV-1234',
-        notes: 'Payment for Project Alpha'
+        description: 'Client Payment'
       },
       {
         date: '2025-01-22',
         ledger: 'Personal Checking',
         amount: '-120.00',
         type: 'Expense',
-        description: 'Utilities',
-        reference: 'UTIL-JAN',
-        notes: 'Electric and water bill'
+        description: 'Utilities'
       },
       {
         date: '2025-01-25',
         ledger: 'Business Account',
         amount: '-300.00',
         type: 'Expense',
-        description: 'Office Supplies',
-        reference: 'OFF-456',
-        notes: 'Printer and paper'
+        description: 'Office Supplies'
       }
     ];
 
@@ -198,8 +188,6 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
                 transaction_date: row.date,
                 type_id: typeId,
                 description: row.description || null,
-                reference_number: row.reference || null,
-                notes: row.notes || null,
                 created_by: user?.id,
               });
             }
