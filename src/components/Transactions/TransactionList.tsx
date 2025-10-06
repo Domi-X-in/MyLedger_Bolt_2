@@ -425,9 +425,6 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                   <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Balance
                   </th>
-                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    History
-                  </th>
                   <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Actions
                   </th>
@@ -478,17 +475,15 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                           })}
                         </span>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-center">
-                        <button
-                          onClick={() => setAuditHistoryTransaction(transaction)}
-                          className="inline-flex items-center px-3 py-1 border border-gray-300 text-gray-700 bg-white rounded hover:bg-gray-50 transition"
-                          title="View transaction history"
-                        >
-                          <Clock className="h-4 w-4" />
-                        </button>
-                      </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-right">
                         <div className="flex items-center justify-end gap-2">
+                          <button
+                            onClick={() => setAuditHistoryTransaction(transaction)}
+                            className="inline-flex items-center px-3 py-1 border border-gray-300 text-gray-700 bg-white rounded hover:bg-gray-50 transition"
+                            title="View transaction history"
+                          >
+                            <Clock className="h-4 w-4" />
+                          </button>
                           <button
                             onClick={() => setEditingTransaction(transaction)}
                             className="inline-flex items-center px-3 py-1 border border-blue-300 text-blue-700 bg-white rounded hover:bg-blue-50 transition"
