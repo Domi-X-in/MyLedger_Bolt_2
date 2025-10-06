@@ -56,12 +56,16 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
   }, []);
 
   useEffect(() => {
-    if (initialLedgerId) {
+    if (initialLedgerId && ledgers.length > 0) {
       setSelectedLedger(initialLedgerId);
-    } else if (isMobile && selectedLedger === 'all' && ledgers.length > 0) {
+    }
+  }, [initialLedgerId, ledgers]);
+
+  useEffect(() => {
+    if (!initialLedgerId && isMobile && selectedLedger === 'all' && ledgers.length > 0) {
       setIsFilterModalOpen(true);
     }
-  }, [initialLedgerId, isMobile, ledgers]);
+  }, [initialLedgerId, isMobile, ledgers, selectedLedger]);
 
   useEffect(() => {
     fetchTransactions();
