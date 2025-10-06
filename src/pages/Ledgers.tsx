@@ -43,9 +43,12 @@ export default function Ledgers() {
   };
 
   return (
-    <MainLayout>
+    <MainLayout
+      pageTitle="Ledgers"
+      pageSubtitle="Manage your financial accounts and track balances"
+    >
       <div className="space-y-6">
-        <div>
+        <div className="hidden md:block">
           <h1 className="text-3xl font-bold text-gray-900">Ledgers</h1>
           <p className="mt-2 text-gray-600">
             Manage your financial accounts and track balances
