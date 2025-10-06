@@ -316,7 +316,7 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
   };
 
   return (
-    <div className="space-y-4">
+    <>
       <div className="flex flex-wrap gap-2">
         <button
           onClick={handleDownloadTemplate}
@@ -354,26 +354,51 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
       </div>
 
       {importing && importProgress.total > 0 && (
-        <div className="bg-gradient-to-r from-income-50 to-primary-50 border-2 border-income-300 rounded-lg p-4 shadow-sm">
-          <div className="flex items-center justify-between mb-2">
-            <p className="text-sm font-semibold text-gray-800">
-              {importProgress.message}
-            </p>
-            <p className="text-sm font-medium text-gray-700">
-              {importProgress.current} / {importProgress.total}
-            </p>
+        <div className="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 transform animate-in fade-in zoom-in duration-300">
+            <div className="text-center mb-6">
+              <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-income-100 to-primary-100 rounded-full mb-4">
+                <Upload className="h-8 w-8 text-income-600 animate-bounce" />
+              </div>
+              <h3 className="text-2xl font-bold text-gray-900 mb-2">
+                Importing Transactions
+              </h3>
+              <p className="text-lg font-medium text-income-600 animate-pulse">
+                {importProgress.message}
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              <div className="flex items-center justify-between text-sm font-medium text-gray-700">
+                <span>Progress</span>
+                <span className="text-income-600">
+                  {importProgress.current} / {importProgress.total}
+                </span>
+              </div>
+
+              <div className="relative">
+                <div className="w-full bg-gray-200 rounded-full h-4 overflow-hidden shadow-inner">
+                  <div
+                    className="bg-gradient-to-r from-income-500 via-income-600 to-primary-500 h-4 rounded-full transition-all duration-500 ease-out shadow-lg relative overflow-hidden"
+                    style={{ width: `${(importProgress.current / importProgress.total) * 100}%` }}
+                  >
+                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white to-transparent opacity-30 animate-shimmer"></div>
+                  </div>
+                </div>
+                <div className="text-center mt-2 text-xl font-bold text-gray-800">
+                  {Math.round((importProgress.current / importProgress.total) * 100)}%
+                </div>
+              </div>
+
+              <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded-r">
+                <p className="text-sm text-yellow-800 font-medium text-center">
+                  Please don't close this window or refresh the page
+                </p>
+              </div>
+            </div>
           </div>
-          <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden shadow-inner">
-            <div
-              className="bg-gradient-to-r from-income-500 to-income-600 h-3 rounded-full transition-all duration-300 ease-out shadow-sm"
-              style={{ width: `${(importProgress.current / importProgress.total) * 100}%` }}
-            />
-          </div>
-          <p className="text-xs text-gray-600 mt-2 text-center italic">
-            Please don't close this window or refresh the page
-          </p>
         </div>
       )}
-    </div>
+    </>
   );
 }
