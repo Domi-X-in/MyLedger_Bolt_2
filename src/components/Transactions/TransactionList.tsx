@@ -6,6 +6,7 @@ import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 import DoubleEntryView from './DoubleEntryView';
 import TransactionForm from './TransactionForm';
+import ImportExportButtons from './ImportExportButtons';
 
 type Transaction = Database['public']['Tables']['transactions']['Row'] & {
   category: Database['public']['Tables']['transaction_categories']['Row'] | null;
@@ -200,7 +201,7 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
             </button>
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button
               onClick={handleNewClick}
               className="inline-flex items-center px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg transition"
@@ -208,6 +209,10 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
               <Plus className="h-5 w-5 mr-2" />
               New Transaction
             </button>
+            <ImportExportButtons
+              onImportSuccess={fetchTransactions}
+              selectedLedgerId={selectedLedger !== 'all' ? selectedLedger : undefined}
+            />
           </div>
         </div>
 

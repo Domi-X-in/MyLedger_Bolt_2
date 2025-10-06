@@ -1,0 +1,6 @@
+date,ledger,amount,type,description,reference,notes
+2025-01-15,Personal Checking,1500.00,Income,Monthly Salary,SAL-2025-01,January salary payment
+2025-01-16,Personal Checking,-45.50,Expense,Groceries,GRC-001,Weekly grocery shopping
+2025-01-20,Business Account,2500.00,Income,Client Payment,INV-1234,Payment for Project Alpha
+2025-01-22,Personal Checking,-120.00,Expense,Utilities,UTIL-JAN,Electric and water bill
+2025-01-25,Business Account,-300.00,Expense,Office Supplies,OFF-456,Printer and paper
