@@ -28,12 +28,64 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleDownloadTemplate = () => {
+    const templateData = [
+      {
+        date: '2025-01-15',
+        ledger: 'Personal Checking',
+        amount: '1500.00',
+        type: 'Income',
+        description: 'Monthly Salary',
+        reference: 'SAL-2025-01',
+        notes: 'January salary payment'
+      },
+      {
+        date: '2025-01-16',
+        ledger: 'Personal Checking',
+        amount: '-45.50',
+        type: 'Expense',
+        description: 'Groceries',
+        reference: 'GRC-001',
+        notes: 'Weekly grocery shopping'
+      },
+      {
+        date: '2025-01-20',
+        ledger: 'Business Account',
+        amount: '2500.00',
+        type: 'Income',
+        description: 'Client Payment',
+        reference: 'INV-1234',
+        notes: 'Payment for Project Alpha'
+      },
+      {
+        date: '2025-01-22',
+        ledger: 'Personal Checking',
+        amount: '-120.00',
+        type: 'Expense',
+        description: 'Utilities',
+        reference: 'UTIL-JAN',
+        notes: 'Electric and water bill'
+      },
+      {
+        date: '2025-01-25',
+        ledger: 'Business Account',
+        amount: '-300.00',
+        type: 'Expense',
+        description: 'Office Supplies',
+        reference: 'OFF-456',
+        notes: 'Printer and paper'
+      }
+    ];
+
+    const csv = Papa.unparse(templateData);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = window.URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.href = '/transaction-template.csv';
+    link.href = url;
     link.download = 'transaction-template.csv';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
     toast.success('Template downloaded');
   };
 
