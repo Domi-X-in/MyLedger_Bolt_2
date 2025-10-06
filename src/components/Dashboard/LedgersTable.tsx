@@ -26,40 +26,47 @@ export default function LedgersTable() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
+      // Fetch all ledger balances the user can access
+      const { data: balances, error: balancesError } = await supabase
+        .from('ledger_balances')
+        .select('ledger_id, balance');
+
+      if (balancesError) throw balancesError;
+
+      // Create a map of ledger_id to balance for quick lookup
+      const balanceMap = new Map<string, number>();
+      (balances || []).forEach((b: any) => {
+        balanceMap.set(b.ledger_id, Number(b.balance));
+      });
+
+      // Fetch owned ledgers
       const { data: ownedLedgers, error: ownedError } = await supabase
         .from('ledgers')
-        .select(`
-          *,
-          ledger_balances(balance)
-        `)
+        .select('*')
         .eq('is_archived', false)
         .eq('owner_id', user.id);
 
       if (ownedError) throw ownedError;
 
-      const { data: sharedLedgers, error: sharedError } = await supabase
+      // Fetch shared ledgers
+      const { data: sharedPermissions, error: sharedError } = await supabase
         .from('ledger_permissions')
-        .select(`
-          ledger:ledger_id(
-            *,
-            ledger_balances(balance)
-          )
-        `)
+        .select('ledger:ledger_id(*)')
         .eq('user_id', user.id);
 
       if (sharedError) throw sharedError;
 
       const ownedLedgersWithBalance: LedgerWithBalance[] = (ownedLedgers || []).map((ledger: any) => ({
         ...ledger,
-        balance: ledger.ledger_balances?.[0]?.balance || 0,
+        balance: balanceMap.get(ledger.id) || 0,
         is_owner: true,
       }));
 
-      const sharedLedgersWithBalance: LedgerWithBalance[] = (sharedLedgers || [])
+      const sharedLedgersWithBalance: LedgerWithBalance[] = (sharedPermissions || [])
         .filter((item: any) => item.ledger && !item.ledger.is_archived)
         .map((item: any) => ({
           ...item.ledger,
-          balance: item.ledger.ledger_balances?.[0]?.balance || 0,
+          balance: balanceMap.get(item.ledger.id) || 0,
           is_owner: false,
         }));
 
