@@ -4,9 +4,12 @@ import UserManagement from '../components/Admin/UserManagement';
 
 export default function Admin() {
   return (
-    <MainLayout>
+    <MainLayout
+      pageTitle="Admin Panel"
+      pageSubtitle="Manage users and system settings"
+    >
       <div className="space-y-6">
-        <h1 className="text-3xl font-bold text-gray-900">Admin Panel</h1>
+        <h1 className="text-3xl font-bold text-gray-900 hidden md:block">Admin Panel</h1>
 
         <SystemStats />
 
