@@ -21,17 +21,29 @@ type LoanRepayment = Database['public']['Tables']['loan_repayments']['Row'] & {
   paid_by_user: { email: string };
 };
 
-export default function LoanList() {
+interface LoanListProps {
+  initialLedgerId?: string | null;
+  onPayment?: () => void;
+}
+
+export default function LoanList({ initialLedgerId, onPayment }: LoanListProps) {
   const [loans, setLoans] = useState<LoanWithPayments[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'pending' | 'approved' | 'active' | 'completed'>('all');
+  const [selectedLedger, setSelectedLedger] = useState<string>(initialLedgerId || 'all');
   const [paymentLoan, setPaymentLoan] = useState<LoanRequest | null>(null);
   const [expandedLoanId, setExpandedLoanId] = useState<string | null>(null);
   const [loanHistory, setLoanHistory] = useState<Record<string, LoanRepayment[]>>({});
 
   useEffect(() => {
+    if (initialLedgerId) {
+      setSelectedLedger(initialLedgerId);
+    }
+  }, [initialLedgerId]);
+
+  useEffect(() => {
     fetchLoans();
-  }, [filter]);
+  }, [filter, selectedLedger]);
 
   const fetchLoans = async () => {
     try {
@@ -48,6 +60,10 @@ export default function LoanList() {
 
       if (filter !== 'all') {
         query = query.eq('status', filter);
+      }
+
+      if (selectedLedger !== 'all') {
+        query = query.or(`from_ledger_id.eq.${selectedLedger},to_ledger_id.eq.${selectedLedger}`);
       }
 
       const { data, error } = await query;

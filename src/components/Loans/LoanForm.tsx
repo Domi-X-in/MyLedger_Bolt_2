@@ -10,11 +10,12 @@ type Ledger = Database['public']['Tables']['ledgers']['Row'];
 interface LoanFormProps {
   onClose: () => void;
   onSuccess: () => void;
+  initialLedgerId?: string | null;
 }
 
-export default function LoanForm({ onClose, onSuccess }: LoanFormProps) {
+export default function LoanForm({ onClose, onSuccess, initialLedgerId }: LoanFormProps) {
   const [formData, setFormData] = useState({
-    from_ledger_id: '',
+    from_ledger_id: initialLedgerId || '',
     to_ledger_id: '',
     amount: '',
     loan_type: 'simple' as 'simple' | 'installment',

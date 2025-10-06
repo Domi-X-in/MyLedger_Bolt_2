@@ -2,7 +2,11 @@ import { useSearchParams } from 'react-router-dom';
 import MainLayout from '../components/Layout/MainLayout';
 import TransactionList from '../components/Transactions/TransactionList';
 
-export default function Transactions() {
+interface TransactionsProps {
+  showNew?: boolean;
+}
+
+export default function Transactions({ showNew = false }: TransactionsProps) {
   const [searchParams] = useSearchParams();
   const ledgerId = searchParams.get('ledger');
 
@@ -16,7 +20,10 @@ export default function Transactions() {
           </p>
         </div>
 
-        <TransactionList initialLedgerId={ledgerId} />
+        <TransactionList
+          initialLedgerId={ledgerId}
+          initialShowNew={showNew}
+        />
       </div>
     </MainLayout>
   );

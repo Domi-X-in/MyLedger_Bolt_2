@@ -46,10 +46,37 @@ function App() {
           />
 
           <Route
+            path="/transactions/new"
+            element={
+              <ProtectedRoute>
+                <Transactions showNew />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
             path="/loans"
             element={
               <ProtectedRoute>
                 <Loans />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/loans/request"
+            element={
+              <ProtectedRoute>
+                <Loans mode="request" />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/loans/payment"
+            element={
+              <ProtectedRoute>
+                <Loans mode="payment" />
               </ProtectedRoute>
             }
           />

@@ -19,9 +19,10 @@ type Ledger = Database['public']['Tables']['ledgers']['Row'];
 interface TransactionListProps {
   onNew?: () => void;
   initialLedgerId?: string | null;
+  initialShowNew?: boolean;
 }
 
-export default function TransactionList({ onNew, initialLedgerId }: TransactionListProps) {
+export default function TransactionList({ onNew, initialLedgerId, initialShowNew = false }: TransactionListProps) {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [ledgers, setLedgers] = useState<Ledger[]>([]);
   const [loading, setLoading] = useState(true);
@@ -29,7 +30,7 @@ export default function TransactionList({ onNew, initialLedgerId }: TransactionL
   const [selectedLedger, setSelectedLedger] = useState<string>('all');
   const [viewMode, setViewMode] = useState<'single' | 'double'>('single');
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
-  const [showNewForm, setShowNewForm] = useState(false);
+  const [showNewForm, setShowNewForm] = useState(initialShowNew);
 
   useEffect(() => {
     fetchLedgers();

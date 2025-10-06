@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Database } from '../../lib/database.types';
-import { Wallet, Users } from 'lucide-react';
+import { Wallet, Users, Plus, DollarSign, HandCoins } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 type Ledger = Database['public']['Tables']['ledgers']['Row'];
@@ -142,6 +142,9 @@ export default function LedgersTable() {
               <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Access
               </th>
+              <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Actions
+              </th>
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
@@ -192,6 +195,31 @@ export default function LedgersTable() {
                         Shared
                       </span>
                     )}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="flex items-center justify-center gap-2">
+                      <Link
+                        to={`/transactions/new?ledger=${ledger.id}`}
+                        className="p-1.5 rounded-lg text-gray-600 hover:bg-primary-100 hover:text-primary-600 transition"
+                        title="Add Transaction"
+                      >
+                        <Plus className="h-4 w-4" />
+                      </Link>
+                      <Link
+                        to={`/loans/payment?ledger=${ledger.id}`}
+                        className="p-1.5 rounded-lg text-gray-600 hover:bg-income-100 hover:text-income-600 transition"
+                        title="Make Loan Payment"
+                      >
+                        <DollarSign className="h-4 w-4" />
+                      </Link>
+                      <Link
+                        to={`/loans/request?ledger=${ledger.id}`}
+                        className="p-1.5 rounded-lg text-gray-600 hover:bg-expense-100 hover:text-expense-600 transition"
+                        title="Request Loan"
+                      >
+                        <HandCoins className="h-4 w-4" />
+                      </Link>
+                    </div>
                   </td>
                 </tr>
               );
