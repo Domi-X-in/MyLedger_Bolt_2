@@ -4,7 +4,7 @@ import { Chart } from 'react-chartjs-2';
 import zoomPlugin from 'chartjs-plugin-zoom';
 import { supabase } from '../../lib/supabase';
 import { format, parseISO, subMonths } from 'date-fns';
-import { RotateCcw } from 'lucide-react';
+import { RotateCcw, ChevronDown, ChevronUp } from 'lucide-react';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, Title, Tooltip, Legend, zoomPlugin);
 
@@ -27,6 +27,7 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
   const [loading, setLoading] = useState(true);
   const [timeRange, setTimeRange] = useState<TimeRange>('All');
   const [isZoomed, setIsZoomed] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
   const chartRef = useRef<ChartJS>(null);
 
   useEffect(() => {
@@ -291,11 +292,17 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
     },
   };
 
+  const latestData = filteredData[filteredData.length - 1];
+  const totalIncome = filteredData.reduce((sum, d) => sum + d.income, 0);
+  const totalExpenses = filteredData.reduce((sum, d) => sum + d.expenses, 0);
+  const currentBalance = latestData?.cumulativeBalance || 0;
+
   return (
-    <div className="bg-white rounded-lg shadow p-6">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-semibold text-gray-900">Monthly Income, Expenses & Balance</h2>
-        <div className="flex items-center gap-2">
+    <div className="bg-white rounded-lg shadow overflow-hidden">
+      <div className="p-4 md:p-6">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-semibold text-gray-900">Monthly Income, Expenses & Balance</h2>
+          <div className="hidden md:flex items-center gap-2">
           <div className="flex rounded-lg border border-gray-300 overflow-hidden">
             <button
               onClick={() => handleTimeRangeChange('3M')}
@@ -350,12 +357,113 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
           )}
         </div>
       </div>
-      <div className="h-80">
-        <Chart ref={chartRef} type="bar" data={chartData} options={options} />
+
+      <div className="md:hidden mb-4">
+        <div className="grid grid-cols-3 gap-3 mb-3">
+          <div className="bg-gray-50 rounded-lg p-3">
+            <p className="text-xs text-gray-600 mb-1">Balance</p>
+            <p className={`text-sm font-semibold ${
+              currentBalance >= 0 ? 'text-green-600' : 'text-red-600'
+            }`}>
+              ${currentBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </p>
+          </div>
+          <div className="bg-gray-50 rounded-lg p-3">
+            <p className="text-xs text-gray-600 mb-1">Income</p>
+            <p className="text-sm font-semibold text-green-600">
+              ${totalIncome.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </p>
+          </div>
+          <div className="bg-gray-50 rounded-lg p-3">
+            <p className="text-xs text-gray-600 mb-1">Expenses</p>
+            <p className="text-sm font-semibold text-red-600">
+              ${totalExpenses.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </p>
+          </div>
+        </div>
+        <button
+          onClick={() => setIsExpanded(!isExpanded)}
+          className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-primary-600 hover:bg-primary-700 text-white text-sm font-medium rounded-lg transition"
+        >
+          {isExpanded ? (
+            <>
+              <ChevronUp className="h-4 w-4" />
+              Hide Chart
+            </>
+          ) : (
+            <>
+              <ChevronDown className="h-4 w-4" />
+              View Chart
+            </>
+          )}
+        </button>
       </div>
-      <p className="text-xs text-gray-500 mt-3 text-center">
-        Use mouse wheel to zoom, click and drag to pan
-      </p>
+
+      <div className={`md:block ${
+        isExpanded ? 'block' : 'hidden'
+      } transition-all duration-300 ease-in-out`}>
+        <div className="flex md:hidden items-center gap-2 mb-4 justify-center">
+          <div className="flex rounded-lg border border-gray-300 overflow-hidden">
+            <button
+              onClick={() => handleTimeRangeChange('3M')}
+              className={`px-3 py-1.5 text-xs font-medium transition ${
+                timeRange === '3M'
+                  ? 'bg-primary-600 text-white'
+                  : 'bg-white text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              3M
+            </button>
+            <button
+              onClick={() => handleTimeRangeChange('6M')}
+              className={`px-3 py-1.5 text-xs font-medium border-l border-gray-300 transition ${
+                timeRange === '6M'
+                  ? 'bg-primary-600 text-white'
+                  : 'bg-white text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              6M
+            </button>
+            <button
+              onClick={() => handleTimeRangeChange('1Y')}
+              className={`px-3 py-1.5 text-xs font-medium border-l border-gray-300 transition ${
+                timeRange === '1Y'
+                  ? 'bg-primary-600 text-white'
+                  : 'bg-white text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              1Y
+            </button>
+            <button
+              onClick={() => handleTimeRangeChange('All')}
+              className={`px-3 py-1.5 text-xs font-medium border-l border-gray-300 transition ${
+                timeRange === 'All'
+                  ? 'bg-primary-600 text-white'
+                  : 'bg-white text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              All
+            </button>
+          </div>
+          {isZoomed && (
+            <button
+              onClick={handleResetZoom}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-medium rounded-lg transition"
+              title="Reset Zoom"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Reset
+            </button>
+          )}
+        </div>
+        <div className="h-80">
+          <Chart ref={chartRef} type="bar" data={chartData} options={options} />
+        </div>
+        <p className="text-xs text-gray-500 mt-3 text-center">
+          Use mouse wheel to zoom, click and drag to pan
+        </p>
+      </div>
+    </div>
     </div>
   );
 }
