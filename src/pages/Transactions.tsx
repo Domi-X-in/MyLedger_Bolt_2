@@ -1,7 +1,11 @@
+import { useSearchParams } from 'react-router-dom';
 import MainLayout from '../components/Layout/MainLayout';
 import TransactionList from '../components/Transactions/TransactionList';
 
 export default function Transactions() {
+  const [searchParams] = useSearchParams();
+  const ledgerId = searchParams.get('ledger');
+
   return (
     <MainLayout>
       <div className="space-y-6">
@@ -12,7 +16,7 @@ export default function Transactions() {
           </p>
         </div>
 
-        <TransactionList />
+        <TransactionList initialLedgerId={ledgerId} />
       </div>
     </MainLayout>
   );

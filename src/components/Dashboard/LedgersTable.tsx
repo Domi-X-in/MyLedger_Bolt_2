@@ -152,7 +152,10 @@ export default function LedgersTable() {
               return (
                 <tr key={ledger.id} className="hover:bg-gray-50 transition">
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center gap-2">
+                    <Link
+                      to={`/transactions?ledger=${ledger.id}`}
+                      className="flex items-center gap-2 hover:text-primary-600 transition"
+                    >
                       <Wallet className="h-5 w-5 text-gray-400" />
                       <div>
                         <div className="text-sm font-medium text-gray-900">
@@ -164,7 +167,7 @@ export default function LedgersTable() {
                           </div>
                         )}
                       </div>
-                    </div>
+                    </Link>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right">
                     <span
