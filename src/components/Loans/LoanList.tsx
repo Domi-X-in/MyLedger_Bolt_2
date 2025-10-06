@@ -23,13 +23,15 @@ type LoanRepayment = Database['public']['Tables']['loan_repayments']['Row'] & {
 
 interface LoanListProps {
   initialLedgerId?: string | null;
-  onPayment?: () => void;
+  highlightPayment?: boolean;
 }
 
-export default function LoanList({ initialLedgerId, onPayment }: LoanListProps) {
+export default function LoanList({ initialLedgerId, highlightPayment = false }: LoanListProps) {
   const [loans, setLoans] = useState<LoanWithPayments[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<'all' | 'pending' | 'approved' | 'active' | 'completed'>('all');
+  const [filter, setFilter] = useState<'all' | 'pending' | 'approved' | 'active' | 'completed'>(
+    highlightPayment ? 'active' : 'all'
+  );
   const [selectedLedger, setSelectedLedger] = useState<string>(initialLedgerId || 'all');
   const [paymentLoan, setPaymentLoan] = useState<LoanRequest | null>(null);
   const [expandedLoanId, setExpandedLoanId] = useState<string | null>(null);
@@ -217,6 +219,14 @@ export default function LoanList({ initialLedgerId, onPayment }: LoanListProps) 
       )}
 
       <div className="space-y-4">
+        {highlightPayment && (
+          <div className="bg-income-50 border border-income-200 rounded-lg p-4">
+            <p className="text-income-800 font-medium">
+              Select a loan below to make a payment
+            </p>
+          </div>
+        )}
+
         <div className="flex gap-2 overflow-x-auto">
         {['all', 'pending', 'approved', 'active', 'completed'].map((status) => (
           <button

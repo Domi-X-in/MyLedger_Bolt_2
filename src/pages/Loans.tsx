@@ -3,7 +3,6 @@ import { useSearchParams } from 'react-router-dom';
 import MainLayout from '../components/Layout/MainLayout';
 import LoanForm from '../components/Loans/LoanForm';
 import LoanList from '../components/Loans/LoanList';
-import LoanPaymentForm from '../components/Loans/LoanPaymentForm';
 import { Plus } from 'lucide-react';
 
 interface LoansProps {
@@ -14,7 +13,6 @@ export default function Loans({ mode = 'list' }: LoansProps) {
   const [searchParams] = useSearchParams();
   const ledgerId = searchParams.get('ledger');
   const [showForm, setShowForm] = useState(mode === 'request');
-  const [showPaymentForm, setShowPaymentForm] = useState(mode === 'payment');
 
   return (
     <MainLayout>
@@ -30,20 +28,12 @@ export default function Loans({ mode = 'list' }: LoansProps) {
           </button>
         </div>
 
-        <LoanList initialLedgerId={ledgerId} onPayment={() => setShowPaymentForm(true)} />
+        <LoanList initialLedgerId={ledgerId} highlightPayment={mode === 'payment'} />
 
         {showForm && (
           <LoanForm
             onClose={() => setShowForm(false)}
             onSuccess={() => setShowForm(false)}
-            initialLedgerId={ledgerId}
-          />
-        )}
-
-        {showPaymentForm && (
-          <LoanPaymentForm
-            onClose={() => setShowPaymentForm(false)}
-            onSuccess={() => setShowPaymentForm(false)}
             initialLedgerId={ledgerId}
           />
         )}
