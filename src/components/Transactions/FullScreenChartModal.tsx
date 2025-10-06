@@ -45,7 +45,7 @@ export default function FullScreenChartModal({
 
       const checkOrientation = () => {
         const portrait = window.innerHeight > window.innerWidth;
-        const landscapeMobile = !portrait && window.innerWidth < 768;
+        const landscapeMobile = !portrait && window.innerWidth < 950;
         setIsPortrait(portrait);
         setIsLandscapeMobile(landscapeMobile);
       };
@@ -351,7 +351,7 @@ export default function FullScreenChartModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-white flex flex-col">
+    <div className="fixed inset-0 z-50 bg-white flex flex-col overflow-hidden" style={{ height: '100vh', width: '100vw' }}>
       {!isLandscapeMobile && (
         <div className="flex items-center justify-between p-3 md:p-4 bg-white border-b border-gray-200">
           <h2 className="text-base md:text-lg font-semibold text-gray-900">Financial Overview</h2>
@@ -365,8 +365,8 @@ export default function FullScreenChartModal({
         </div>
       )}
 
-      <div className={`flex-1 overflow-hidden bg-gray-50 relative ${
-        isLandscapeMobile ? 'p-0' : 'p-2 md:p-4'
+      <div className={`flex-1 overflow-hidden relative ${
+        isLandscapeMobile ? 'p-0 bg-white' : 'p-2 md:p-4 bg-gray-50'
       }`}>
         <div className="h-full flex flex-col">
           {isPortrait && (
@@ -438,7 +438,7 @@ export default function FullScreenChartModal({
 
           <div
             ref={containerRef}
-            className="flex-1 relative overflow-hidden touch-none"
+            className="flex-1 relative overflow-hidden touch-none h-full w-full"
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
             onTouchEnd={() => setIsDragging(false)}
