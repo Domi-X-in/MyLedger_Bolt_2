@@ -30,7 +30,7 @@ export default function Navbar() {
           <div className="flex items-center">
             <Link to="/dashboard" className="flex items-center">
               <Wallet className="h-8 w-8 text-primary-600" />
-              <span className="ml-2 text-xl font-bold text-gray-900">MyLedger</span>
+              <span className="ml-2 text-xl font-bold text-gray-900 hidden md:inline">MyLedger</span>
             </Link>
 
             <div className="hidden md:ml-10 md:flex md:space-x-8">

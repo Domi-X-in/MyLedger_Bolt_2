@@ -12,8 +12,8 @@ export default function Transactions({ showNew = false }: TransactionsProps) {
 
   return (
     <MainLayout>
-      <div className="space-y-6">
-        <div>
+      <div className="space-y-4 md:space-y-6">
+        <div className="hidden md:block">
           <h1 className="text-3xl font-bold text-gray-900">Transactions</h1>
           <p className="mt-2 text-gray-600">
             Track your income and expenses
