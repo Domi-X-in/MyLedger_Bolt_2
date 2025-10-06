@@ -31,24 +31,19 @@ export default function Navbar({ pageTitle, pageSubtitle }: NavbarProps = {}) {
   return (
     <nav className="bg-white shadow-sm border-b border-gray-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16">
+        <div className="flex justify-between h-16 relative">
           <div className="flex items-center flex-1 md:flex-initial">
             <Link to="/dashboard" className="flex items-center md:flex-shrink-0">
-              <Wallet className="h-8 w-8 text-primary-600 flex-shrink-0 md:block hidden" />
+              <Wallet className="h-8 w-8 text-primary-600 flex-shrink-0" />
               <span className="ml-2 text-xl font-bold text-gray-900 hidden md:inline">MyLedger</span>
             </Link>
-            <div className="flex-1 md:hidden text-center">
-              {pageTitle ? (
+            <div className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 md:hidden text-center">
+              {pageTitle && (
                 <div>
                   <div className="text-base font-bold text-gray-900 leading-tight">{pageTitle}</div>
                   {pageSubtitle && (
                     <div className="text-xs text-gray-600 leading-tight">{pageSubtitle}</div>
                   )}
-                </div>
-              ) : (
-                <div className="flex items-center justify-center">
-                  <Wallet className="h-6 w-6 text-primary-600 mr-2" />
-                  <span className="text-lg font-bold text-gray-900">MyLedger</span>
                 </div>
               )}
             </div>
