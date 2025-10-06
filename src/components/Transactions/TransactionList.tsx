@@ -9,6 +9,7 @@ import TransactionForm from './TransactionForm';
 import ImportExportButtons from './ImportExportButtons';
 import TransactionCard from './TransactionCard';
 import ActionMenu from './ActionMenu';
+import FilterModal from './FilterModal';
 
 type Transaction = Database['public']['Tables']['transactions']['Row'] & {
   category: Database['public']['Tables']['transaction_categories']['Row'] | null;
@@ -35,6 +36,7 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
   const [showNewForm, setShowNewForm] = useState(initialShowNew);
   const [isActionMenuOpen, setIsActionMenuOpen] = useState(false);
+  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [importFileInputRef] = useState<React.RefObject<HTMLInputElement>>({
     current: null,
   });
@@ -171,40 +173,59 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
         />
       )}
 
+      <FilterModal
+        isOpen={isFilterModalOpen}
+        onClose={() => setIsFilterModalOpen(false)}
+        ledgers={ledgers}
+        selectedLedger={selectedLedger}
+        onLedgerChange={setSelectedLedger}
+        filter={filter}
+        onFilterChange={setFilter}
+      />
+
       <div className="space-y-4">
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1">
               <button
-                onClick={() => setFilter('all')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-lg transition ${
-                  filter === 'all'
-                    ? 'bg-primary-600 text-white'
-                    : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                }`}
+                onClick={() => setIsFilterModalOpen(true)}
+                className="md:hidden inline-flex items-center px-3 py-1.5 bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold rounded-lg transition"
               >
-                All
+                <Filter className="h-4 w-4" />
               </button>
-              <button
-                onClick={() => setFilter('income')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-lg transition ${
-                  filter === 'income'
-                    ? 'bg-income-600 text-white'
-                    : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                }`}
-              >
-                Income
-              </button>
-              <button
-                onClick={() => setFilter('expense')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-lg transition ${
-                  filter === 'expense'
-                    ? 'bg-expense-600 text-white'
-                    : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                }`}
-              >
-                Expenses
-              </button>
+
+              <div className="hidden md:flex items-center gap-1">
+                <button
+                  onClick={() => setFilter('all')}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition ${
+                    filter === 'all'
+                      ? 'bg-primary-600 text-white'
+                      : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                  }`}
+                >
+                  All
+                </button>
+                <button
+                  onClick={() => setFilter('income')}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition ${
+                    filter === 'income'
+                      ? 'bg-income-600 text-white'
+                      : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                  }`}
+                >
+                  Income
+                </button>
+                <button
+                  onClick={() => setFilter('expense')}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition ${
+                    filter === 'expense'
+                      ? 'bg-expense-600 text-white'
+                      : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                  }`}
+                >
+                  Expenses
+                </button>
+              </div>
             </div>
 
             <div className="flex items-center gap-2">
