@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { Edit as EditIcon, Trash2 } from 'lucide-react';
+import { CreditCard as EditIcon, Trash2 } from 'lucide-react';
 
 interface SwipeableCardProps {
   children: React.ReactNode;
