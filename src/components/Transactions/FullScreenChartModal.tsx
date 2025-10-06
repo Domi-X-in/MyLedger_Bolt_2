@@ -198,7 +198,7 @@ export default function FullScreenChartModal({
         left: isLandscapeMobile ? 5 : 10,
         right: isLandscapeMobile ? 5 : 10,
         top: isLandscapeMobile ? 5 : 10,
-        bottom: isLandscapeMobile ? 15 : 10,
+        bottom: isLandscapeMobile ? 25 : 10,
       },
     },
     interaction: {
@@ -446,7 +446,9 @@ export default function FullScreenChartModal({
 
           <div
             ref={containerRef}
-            className="flex-1 relative overflow-hidden touch-none h-full w-full"
+            className={`flex-1 relative overflow-hidden touch-none h-full w-full ${
+              isLandscapeMobile ? 'pb-6' : ''
+            }`}
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
             onTouchEnd={() => setIsDragging(false)}
