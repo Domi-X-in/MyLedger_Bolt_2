@@ -38,19 +38,28 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
   const [showNewForm, setShowNewForm] = useState(initialShowNew);
   const [isActionMenuOpen, setIsActionMenuOpen] = useState(false);
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const [importFileInputRef] = useState<React.RefObject<HTMLInputElement>>({
     current: null,
   });
 
   useEffect(() => {
     fetchLedgers();
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
   useEffect(() => {
     if (initialLedgerId) {
       setSelectedLedger(initialLedgerId);
+    } else if (isMobile && selectedLedger === 'all' && ledgers.length > 0) {
+      setIsFilterModalOpen(true);
     }
-  }, [initialLedgerId]);
+  }, [initialLedgerId, isMobile, ledgers]);
 
   useEffect(() => {
     fetchTransactions();
@@ -176,7 +185,13 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
 
       <FilterModal
         isOpen={isFilterModalOpen}
-        onClose={() => setIsFilterModalOpen(false)}
+        onClose={() => {
+          if (isMobile && selectedLedger === 'all') {
+            toast.error('Please select a ledger account');
+            return;
+          }
+          setIsFilterModalOpen(false);
+        }}
         ledgers={ledgers}
         selectedLedger={selectedLedger}
         onLedgerChange={setSelectedLedger}
