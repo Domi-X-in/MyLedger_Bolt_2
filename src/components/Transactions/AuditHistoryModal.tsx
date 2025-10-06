@@ -198,7 +198,7 @@ export default function AuditHistoryModal({
               {auditLogs.map((log, index) => (
                 <div key={log.id} className="relative">
                   {index !== auditLogs.length - 1 && (
-                    <div className="absolute left-5 top-12 bottom-0 w-0.5 bg-gray-200"></div>
+                    <div className="hidden md:block absolute left-5 top-12 bottom-0 w-0.5 bg-gray-200"></div>
                   )}
 
                   <div className="flex gap-2 md:gap-4">
