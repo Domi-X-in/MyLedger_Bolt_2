@@ -11,7 +11,10 @@ export default function Transactions({ showNew = false }: TransactionsProps) {
   const ledgerId = searchParams.get('ledger');
 
   return (
-    <MainLayout>
+    <MainLayout
+      pageTitle="Transactions"
+      pageSubtitle="Track your income and expenses"
+    >
       <div className="space-y-4 md:space-y-6">
         <div className="hidden md:block">
           <h1 className="text-3xl font-bold text-gray-900">Transactions</h1>

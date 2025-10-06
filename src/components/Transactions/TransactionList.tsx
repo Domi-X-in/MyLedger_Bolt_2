@@ -171,13 +171,6 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
         />
       )}
 
-      <div className="md:hidden mb-4">
-        <h1 className="text-2xl font-bold text-gray-900">Transactions</h1>
-        <p className="mt-1 text-sm text-gray-600">
-          Track your income and expenses
-        </p>
-      </div>
-
       <div className="space-y-4">
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
