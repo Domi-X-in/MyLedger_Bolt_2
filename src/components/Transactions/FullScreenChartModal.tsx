@@ -205,7 +205,7 @@ export default function FullScreenChartModal({
           usePointStyle: true,
           padding: isPortrait ? 12 : (isLandscapeMobile ? 8 : 20),
           font: {
-            size: isPortrait ? 11 : (isLandscapeMobile ? 10 : 14),
+            size: isPortrait ? 8 : (isLandscapeMobile ? 7 : 10),
           },
         },
       },
@@ -216,10 +216,10 @@ export default function FullScreenChartModal({
         enabled: true,
         backgroundColor: 'rgba(0, 0, 0, 0.9)',
         titleFont: {
-          size: isPortrait ? 13 : (isLandscapeMobile ? 12 : 16),
+          size: isPortrait ? 9 : (isLandscapeMobile ? 8 : 11),
         },
         bodyFont: {
-          size: isPortrait ? 11 : (isLandscapeMobile ? 10 : 14),
+          size: isPortrait ? 8 : (isLandscapeMobile ? 7 : 10),
         },
         padding: isPortrait ? 12 : (isLandscapeMobile ? 10 : 16),
         displayColors: true,
@@ -295,7 +295,7 @@ export default function FullScreenChartModal({
         },
         ticks: {
           font: {
-            size: isPortrait ? 10 : (isLandscapeMobile ? 9 : 13),
+            size: isPortrait ? 7 : (isLandscapeMobile ? 6 : 9),
           },
           maxRotation: isPortrait ? 90 : (isLandscapeMobile ? 45 : 0),
           minRotation: isPortrait ? 45 : 0,
@@ -309,12 +309,12 @@ export default function FullScreenChartModal({
           display: !isPortrait && !isLandscapeMobile,
           text: 'Income / Expenses ($)',
           font: {
-            size: 14,
+            size: 10,
           },
         },
         ticks: {
           font: {
-            size: isPortrait ? 10 : (isLandscapeMobile ? 9 : 13),
+            size: isPortrait ? 7 : (isLandscapeMobile ? 6 : 9),
           },
           callback: function (value: any) {
             return '$' + Math.abs(value).toLocaleString();
@@ -332,7 +332,7 @@ export default function FullScreenChartModal({
           display: !isPortrait && !isLandscapeMobile,
           text: 'Cumulative Balance ($)',
           font: {
-            size: 14,
+            size: 10,
           },
         },
         grid: {
@@ -340,7 +340,7 @@ export default function FullScreenChartModal({
         },
         ticks: {
           font: {
-            size: isPortrait ? 10 : (isLandscapeMobile ? 9 : 13),
+            size: isPortrait ? 7 : (isLandscapeMobile ? 6 : 9),
           },
           callback: function (value: any) {
             return '$' + value.toLocaleString();
@@ -478,7 +478,7 @@ export default function FullScreenChartModal({
                 <div className="flex rounded-md border border-gray-300 overflow-hidden bg-white/90 backdrop-blur-sm shadow-lg">
                   <button
                     onClick={() => onTimeRangeChange('3M')}
-                    className={`px-2.5 py-1 text-[10px] font-medium transition ${
+                    className={`px-2.5 py-1 text-[7px] font-medium transition ${
                       timeRange === '3M'
                         ? 'bg-primary-600 text-white'
                         : 'text-gray-700 hover:bg-gray-50'
@@ -521,7 +521,7 @@ export default function FullScreenChartModal({
                 {isZoomed && (
                   <button
                     onClick={handleResetZoom}
-                    className="inline-flex items-center gap-1 px-2 py-1 bg-white/90 hover:bg-white backdrop-blur-sm border border-gray-300 text-gray-700 text-[10px] font-medium rounded-md shadow-lg transition"
+                    className="inline-flex items-center gap-1 px-2 py-1 bg-white/90 hover:bg-white backdrop-blur-sm border border-gray-300 text-gray-700 text-[7px] font-medium rounded-md shadow-lg transition"
                     title="Reset Zoom"
                   >
                     <RotateCcw className="h-3 w-3" />
@@ -534,17 +534,17 @@ export default function FullScreenChartModal({
                   <div className="flex items-center gap-2">
                     <div className="flex gap-1 items-center">
                       <div className="w-2 h-2 rounded-full bg-green-500"></div>
-                      <span className="text-[9px] text-gray-700 font-medium">Income</span>
+                      <span className="text-[6px] text-gray-700 font-medium">Income</span>
                     </div>
                     <div className="w-px h-3 bg-gray-300"></div>
                     <div className="flex gap-1 items-center">
                       <div className="w-2 h-2 rounded-full bg-red-500"></div>
-                      <span className="text-[9px] text-gray-700 font-medium">Expenses</span>
+                      <span className="text-[6px] text-gray-700 font-medium">Expenses</span>
                     </div>
                     <div className="w-px h-3 bg-gray-300"></div>
                     <div className="flex gap-1 items-center">
                       <div className="w-2 h-2 rounded-full border-2 border-blue-500 bg-white"></div>
-                      <span className="text-[9px] text-gray-700 font-medium">Balance</span>
+                      <span className="text-[6px] text-gray-700 font-medium">Balance</span>
                     </div>
                   </div>
                 </div>
