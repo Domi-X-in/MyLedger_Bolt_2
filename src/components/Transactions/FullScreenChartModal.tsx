@@ -329,58 +329,58 @@ export default function FullScreenChartModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black bg-opacity-95 flex flex-col">
-      <div className="flex items-center justify-between p-4 bg-gray-900 text-white">
-        <h2 className="text-lg font-semibold">Financial Overview</h2>
+    <div className="fixed inset-0 z-50 bg-white flex flex-col">
+      <div className="flex items-center justify-between p-4 bg-white border-b border-gray-200">
+        <h2 className="text-lg font-semibold text-gray-900">Financial Overview</h2>
         <button
           onClick={onClose}
-          className="p-2 hover:bg-gray-800 rounded-lg transition"
+          className="p-2 hover:bg-gray-100 rounded-lg transition text-gray-700"
           aria-label="Close full screen"
         >
           <X className="h-6 w-6" />
         </button>
       </div>
 
-      <div className="flex-1 overflow-hidden p-4">
+      <div className="flex-1 overflow-hidden p-4 bg-gray-50">
         <div className="h-full flex flex-col">
           <div className="flex items-center justify-center gap-2 mb-4">
-            <div className="flex rounded-lg border border-gray-600 overflow-hidden bg-gray-800">
+            <div className="flex rounded-lg border border-gray-300 overflow-hidden bg-white shadow-sm">
               <button
                 onClick={() => onTimeRangeChange('3M')}
                 className={`px-4 py-2 text-sm font-medium transition ${
                   timeRange === '3M'
                     ? 'bg-primary-600 text-white'
-                    : 'text-gray-300 hover:bg-gray-700'
+                    : 'text-gray-700 hover:bg-gray-50'
                 }`}
               >
                 3M
               </button>
               <button
                 onClick={() => onTimeRangeChange('6M')}
-                className={`px-4 py-2 text-sm font-medium border-l border-gray-600 transition ${
+                className={`px-4 py-2 text-sm font-medium border-l border-gray-300 transition ${
                   timeRange === '6M'
                     ? 'bg-primary-600 text-white'
-                    : 'text-gray-300 hover:bg-gray-700'
+                    : 'text-gray-700 hover:bg-gray-50'
                 }`}
               >
                 6M
               </button>
               <button
                 onClick={() => onTimeRangeChange('1Y')}
-                className={`px-4 py-2 text-sm font-medium border-l border-gray-600 transition ${
+                className={`px-4 py-2 text-sm font-medium border-l border-gray-300 transition ${
                   timeRange === '1Y'
                     ? 'bg-primary-600 text-white'
-                    : 'text-gray-300 hover:bg-gray-700'
+                    : 'text-gray-700 hover:bg-gray-50'
                 }`}
               >
                 1Y
               </button>
               <button
                 onClick={() => onTimeRangeChange('All')}
-                className={`px-4 py-2 text-sm font-medium border-l border-gray-600 transition ${
+                className={`px-4 py-2 text-sm font-medium border-l border-gray-300 transition ${
                   timeRange === 'All'
                     ? 'bg-primary-600 text-white'
-                    : 'text-gray-300 hover:bg-gray-700'
+                    : 'text-gray-700 hover:bg-gray-50'
                 }`}
               >
                 All
@@ -389,7 +389,7 @@ export default function FullScreenChartModal({
             {isZoomed && (
               <button
                 onClick={handleResetZoom}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-gray-800 hover:bg-gray-700 text-white text-sm font-medium rounded-lg transition"
+                className="inline-flex items-center gap-2 px-4 py-2 bg-white hover:bg-gray-50 border border-gray-300 text-gray-700 text-sm font-medium rounded-lg shadow-sm transition"
                 title="Reset Zoom"
               >
                 <RotateCcw className="h-4 w-4" />
@@ -419,7 +419,7 @@ export default function FullScreenChartModal({
           </div>
 
           <div className="text-center mt-4">
-            <p className="text-sm text-gray-400">
+            <p className="text-sm text-gray-600">
               Pinch to zoom • Drag to pan • Scroll wheel to zoom
             </p>
             <p className="text-xs text-gray-500 mt-1">
