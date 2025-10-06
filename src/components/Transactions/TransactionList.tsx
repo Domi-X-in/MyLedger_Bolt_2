@@ -10,6 +10,7 @@ import ImportExportButtons from './ImportExportButtons';
 import TransactionCard from './TransactionCard';
 import ActionMenu from './ActionMenu';
 import FilterModal from './FilterModal';
+import MonthlyBalanceChart from './MonthlyBalanceChart';
 
 type Transaction = Database['public']['Tables']['transactions']['Row'] & {
   category: Database['public']['Tables']['transaction_categories']['Row'] | null;
@@ -304,6 +305,12 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
             </div>
           </div>
         </div>
+
+        {selectedLedger !== 'all' && (
+          <div className="hidden md:block">
+            <MonthlyBalanceChart ledgerId={selectedLedger} />
+          </div>
+        )}
       </div>
 
       <ActionMenu
