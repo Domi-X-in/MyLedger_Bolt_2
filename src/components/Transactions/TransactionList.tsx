@@ -307,9 +307,7 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
         </div>
 
         {selectedLedger !== 'all' && (
-          <div className="hidden md:block">
-            <MonthlyBalanceChart ledgerId={selectedLedger} />
-          </div>
+          <MonthlyBalanceChart ledgerId={selectedLedger} />
         )}
       </div>
 
