@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
-import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, BarElement, Title, Tooltip, Legend } from 'chart.js';
+import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, BarElement, BarController, LineController, Title, Tooltip, Legend } from 'chart.js';
 import { Chart } from 'react-chartjs-2';
 import zoomPlugin from 'chartjs-plugin-zoom';
 import { supabase } from '../../lib/supabase';
@@ -7,7 +7,7 @@ import { format, parseISO, subMonths } from 'date-fns';
 import { RotateCcw, ChevronDown, ChevronUp, Maximize2 } from 'lucide-react';
 import FullScreenChartModal from './FullScreenChartModal';
 
-ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, Title, Tooltip, Legend, zoomPlugin);
+ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, BarController, LineController, Title, Tooltip, Legend, zoomPlugin);
 
 interface MonthlyBalanceChartProps {
   ledgerId: string;

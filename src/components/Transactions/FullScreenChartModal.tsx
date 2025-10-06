@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { X, RotateCcw } from 'lucide-react';
-import { Chart as ChartJS } from 'chart.js';
+import { Chart as ChartJS, BarController, LineController } from 'chart.js';
 import { Chart } from 'react-chartjs-2';
+
+ChartJS.register(BarController, LineController);
 
 interface MonthlyData {
   month: string;
