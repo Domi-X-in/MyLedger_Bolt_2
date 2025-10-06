@@ -61,7 +61,12 @@ export default function LoanList({ initialLedgerId, highlightPayment = false }: 
         .order('requested_at', { ascending: false });
 
       if (filter !== 'all') {
-        query = query.eq('status', filter);
+        // "active" filter should include both "approved" and "active" loans since approved loans can receive payments
+        if (filter === 'active') {
+          query = query.in('status', ['approved', 'active']);
+        } else {
+          query = query.eq('status', filter);
+        }
       }
 
       if (selectedLedger !== 'all') {
