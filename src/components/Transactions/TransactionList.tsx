@@ -167,60 +167,58 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
 
       <div className="space-y-6">
         <div className="flex flex-col gap-4">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div className="flex items-center gap-2 flex-wrap">
-            <button
-              onClick={() => setFilter('all')}
-              className={`px-4 py-2 rounded-lg font-medium transition ${
-                filter === 'all'
-                  ? 'bg-primary-600 text-white'
-                  : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-              }`}
-              title="All"
-            >
-              <span className="hidden sm:inline">All</span>
-              <Filter className="h-5 w-5 sm:hidden" />
-            </button>
-            <button
-              onClick={() => setFilter('income')}
-              className={`px-4 py-2 rounded-lg font-medium transition ${
-                filter === 'income'
-                  ? 'bg-income-600 text-white'
-                  : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-              }`}
-              title="Income"
-            >
-              <span className="hidden sm:inline">Income</span>
-              <ArrowUpCircle className="h-5 w-5 sm:hidden" />
-            </button>
-            <button
-              onClick={() => setFilter('expense')}
-              className={`px-4 py-2 rounded-lg font-medium transition ${
-                filter === 'expense'
-                  ? 'bg-expense-600 text-white'
-                  : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-              }`}
-              title="Expenses"
-            >
-              <span className="hidden sm:inline">Expenses</span>
-              <ArrowDownCircle className="h-5 w-5 sm:hidden" />
-            </button>
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => setFilter('all')}
+            className={`px-4 py-2 rounded-lg font-medium transition ${
+              filter === 'all'
+                ? 'bg-primary-600 text-white'
+                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+            }`}
+            title="All"
+          >
+            <span className="hidden sm:inline">All</span>
+            <Filter className="h-5 w-5 sm:hidden" />
+          </button>
+          <button
+            onClick={() => setFilter('income')}
+            className={`px-4 py-2 rounded-lg font-medium transition ${
+              filter === 'income'
+                ? 'bg-income-600 text-white'
+                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+            }`}
+            title="Income"
+          >
+            <span className="hidden sm:inline">Income</span>
+            <ArrowUpCircle className="h-5 w-5 sm:hidden" />
+          </button>
+          <button
+            onClick={() => setFilter('expense')}
+            className={`px-4 py-2 rounded-lg font-medium transition ${
+              filter === 'expense'
+                ? 'bg-expense-600 text-white'
+                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+            }`}
+            title="Expenses"
+          >
+            <span className="hidden sm:inline">Expenses</span>
+            <ArrowDownCircle className="h-5 w-5 sm:hidden" />
+          </button>
 
-          <div className="flex flex-wrap gap-2">
-            <button
-              onClick={handleNewClick}
-              className="inline-flex items-center px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg transition"
-              title="New Transaction"
-            >
-              <Plus className="h-5 w-5 sm:mr-2" />
-              <span className="hidden sm:inline">New Transaction</span>
-            </button>
-            <ImportExportButtons
-              onImportSuccess={fetchTransactions}
-              selectedLedgerId={selectedLedger !== 'all' ? selectedLedger : undefined}
-            />
-          </div>
+          <div className="h-8 w-px bg-gray-300 mx-1 hidden sm:block"></div>
+
+          <button
+            onClick={handleNewClick}
+            className="inline-flex items-center px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg transition"
+            title="New Transaction"
+          >
+            <Plus className="h-5 w-5 sm:mr-2" />
+            <span className="hidden sm:inline">New Transaction</span>
+          </button>
+          <ImportExportButtons
+            onImportSuccess={fetchTransactions}
+            selectedLedgerId={selectedLedger !== 'all' ? selectedLedger : undefined}
+          />
         </div>
 
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 justify-between">
