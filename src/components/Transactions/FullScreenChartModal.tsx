@@ -197,7 +197,7 @@ export default function FullScreenChartModal({
       padding: {
         left: isLandscapeMobile ? 5 : 10,
         right: isLandscapeMobile ? 5 : 10,
-        top: isLandscapeMobile ? 5 : 10,
+        top: isLandscapeMobile ? 30 : 10,
         bottom: isLandscapeMobile ? 25 : 10,
       },
     },
@@ -207,13 +207,13 @@ export default function FullScreenChartModal({
     },
     plugins: {
       legend: {
-        display: !isLandscapeMobile,
+        display: true,
         position: (isPortrait ? 'bottom' : 'top') as const,
         labels: {
           usePointStyle: true,
           padding: isPortrait ? 12 : (isLandscapeMobile ? 8 : 20),
           font: {
-            size: isPortrait ? 8 : (isLandscapeMobile ? 7 : 10),
+            size: isPortrait ? 8 : (isLandscapeMobile ? 8 : 10),
           },
         },
       },
@@ -447,7 +447,7 @@ export default function FullScreenChartModal({
           <div
             ref={containerRef}
             className={`flex-1 relative overflow-hidden touch-none h-full w-full ${
-              isLandscapeMobile ? 'pb-6' : ''
+              isLandscapeMobile ? 'py-4' : ''
             }`}
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
