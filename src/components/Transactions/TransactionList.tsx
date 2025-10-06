@@ -195,13 +195,7 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
 
       <FilterModal
         isOpen={isFilterModalOpen}
-        onClose={() => {
-          if (isMobile && selectedLedger === 'all') {
-            toast.error('Please select a ledger account');
-            return;
-          }
-          setIsFilterModalOpen(false);
-        }}
+        onClose={() => setIsFilterModalOpen(false)}
         ledgers={ledgers}
         selectedLedger={selectedLedger}
         onLedgerChange={setSelectedLedger}
