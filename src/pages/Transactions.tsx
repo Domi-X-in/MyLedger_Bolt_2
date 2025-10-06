@@ -10,6 +10,13 @@ export default function Transactions({ showNew = false }: TransactionsProps) {
   const [searchParams] = useSearchParams();
   const ledgerId = searchParams.get('ledger');
 
+  console.log('[Transactions Page] Rendering with:', {
+    showNew,
+    ledgerId,
+    allParams: Object.fromEntries(searchParams.entries()),
+    timestamp: new Date().toISOString()
+  });
+
   return (
     <MainLayout
       pageTitle="Transactions"

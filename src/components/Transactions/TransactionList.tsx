@@ -29,6 +29,12 @@ interface TransactionListProps {
 }
 
 export default function TransactionList({ onNew, initialLedgerId, initialShowNew = false }: TransactionListProps) {
+  console.log('[TransactionList] Component mounted/updated with:', {
+    initialLedgerId,
+    initialShowNew,
+    timestamp: new Date().toISOString()
+  });
+
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [ledgers, setLedgers] = useState<Ledger[]>([]);
   const [loading, setLoading] = useState(true);
@@ -56,23 +62,46 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
   }, []);
 
   useEffect(() => {
+    console.log('[TransactionList] Ledger selection effect triggered:', {
+      initialLedgerId,
+      ledgersCount: ledgers.length,
+      currentSelectedLedger: selectedLedger,
+      willUpdate: !!(initialLedgerId && ledgers.length > 0)
+    });
+
     if (initialLedgerId && ledgers.length > 0) {
+      console.log('[TransactionList] Setting selected ledger to:', initialLedgerId);
       setSelectedLedger(initialLedgerId);
     }
   }, [initialLedgerId, ledgers]);
 
   useEffect(() => {
+    console.log('[TransactionList] Filter modal effect triggered:', {
+      initialLedgerId,
+      isMobile,
+      selectedLedger,
+      ledgersCount: ledgers.length,
+      willOpenModal: !initialLedgerId && isMobile && selectedLedger === 'all' && ledgers.length > 0
+    });
+
     if (!initialLedgerId && isMobile && selectedLedger === 'all' && ledgers.length > 0) {
+      console.log('[TransactionList] Opening filter modal on mobile');
       setIsFilterModalOpen(true);
     }
   }, [initialLedgerId, isMobile, ledgers, selectedLedger]);
 
   useEffect(() => {
+    console.log('[TransactionList] Fetching transactions with filters:', {
+      filter,
+      selectedLedger,
+      timestamp: new Date().toISOString()
+    });
     fetchTransactions();
   }, [filter, selectedLedger]);
 
   const fetchLedgers = async () => {
     try {
+      console.log('[TransactionList] Fetching ledgers...');
       const { data, error } = await supabase
         .from('ledgers')
         .select('*')
@@ -80,14 +109,22 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
         .order('name');
 
       if (error) throw error;
-      if (data) setLedgers(data);
+      if (data) {
+        console.log('[TransactionList] Ledgers fetched:', {
+          count: data.length,
+          ledgerIds: data.map(l => l.id)
+        });
+        setLedgers(data);
+      }
     } catch (error: any) {
-      console.error('Failed to load ledgers:', error);
+      console.error('[TransactionList] Failed to load ledgers:', error);
     }
   };
 
   const fetchTransactions = async () => {
     try {
+      console.log('[TransactionList] Building query with:', { filter, selectedLedger });
+
       let query = supabase
         .from('transactions')
         .select(`
@@ -100,16 +137,24 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
         .limit(50);
 
       if (filter === 'income') {
+        console.log('[TransactionList] Applying income filter');
         query = query.gt('amount', 0);
       } else if (filter === 'expense') {
+        console.log('[TransactionList] Applying expense filter');
         query = query.lt('amount', 0);
       }
 
       if (selectedLedger !== 'all') {
+        console.log('[TransactionList] Applying ledger filter:', selectedLedger);
         query = query.eq('ledger_id', selectedLedger);
       }
 
       const { data, error } = await query;
+      console.log('[TransactionList] Query result:', {
+        success: !error,
+        transactionCount: data?.length || 0,
+        error: error?.message
+      });
 
       if (error) throw error;
 
