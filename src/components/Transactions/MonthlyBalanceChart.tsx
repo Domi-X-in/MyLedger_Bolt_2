@@ -109,12 +109,7 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
     }
 
     const monthsToShow = timeRange === '3M' ? 3 : timeRange === '6M' ? 6 : 12;
-    const cutoffDate = subMonths(new Date(), monthsToShow);
-
-    const filtered = data.filter((item) => {
-      const itemDate = parseISO(`${item.month.split(' ').reverse().join('-')}-01`);
-      return itemDate >= cutoffDate;
-    });
+    const filtered = data.slice(-monthsToShow);
 
     setFilteredData(filtered);
   };
