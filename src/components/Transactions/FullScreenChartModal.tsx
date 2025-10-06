@@ -198,7 +198,7 @@ export default function FullScreenChartModal({
         left: isLandscapeMobile ? 5 : 10,
         right: isLandscapeMobile ? 5 : 10,
         top: isLandscapeMobile ? 5 : 10,
-        bottom: isLandscapeMobile ? 15 : 10,
+        bottom: isLandscapeMobile ? 35 : 10,
       },
     },
     interaction: {
@@ -537,7 +537,7 @@ export default function FullScreenChartModal({
                 )}
               </div>
 
-              <div className="absolute bottom-1.5 left-1/2 transform -translate-x-1/2 z-10 pointer-events-none">
+              <div className="absolute bottom-6 left-1/2 transform -translate-x-1/2 z-10 pointer-events-none">
                 <div className="bg-white/95 backdrop-blur-sm rounded-full px-3 py-1 shadow-lg border border-gray-200">
                   <div className="flex items-center gap-2">
                     <div className="flex gap-1 items-center">
