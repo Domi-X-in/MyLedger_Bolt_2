@@ -5,6 +5,7 @@ import MainLayout from '../components/Layout/MainLayout';
 import IncomeExpenseChart from '../components/Dashboard/IncomeExpenseChart';
 import LedgerBalancesChart from '../components/Dashboard/LedgerBalancesChart';
 import RecentTransactions from '../components/Dashboard/RecentTransactions';
+import LedgersTable from '../components/Dashboard/LedgersTable';
 import { Wallet, TrendingUp, TrendingDown, DollarSign, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -142,6 +143,8 @@ export default function Dashboard() {
             </div>
           </div>
         </div>
+
+        <LedgersTable />
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <IncomeExpenseChart />

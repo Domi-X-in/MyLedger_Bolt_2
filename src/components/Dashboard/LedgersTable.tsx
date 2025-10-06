@@ -1,0 +1,194 @@
+import { useEffect, useState } from 'react';
+import { supabase } from '../../lib/supabase';
+import { Database } from '../../lib/database.types';
+import { Wallet, Users } from 'lucide-react';
+import { Link } from 'react-router-dom';
+
+type Ledger = Database['public']['Tables']['ledgers']['Row'];
+
+interface LedgerWithBalance extends Ledger {
+  balance: number;
+  is_owner: boolean;
+}
+
+export default function LedgersTable() {
+  const [ledgers, setLedgers] = useState<LedgerWithBalance[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchLedgers();
+  }, []);
+
+  const fetchLedgers = async () => {
+    try {
+      setLoading(true);
+
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { data: ownedLedgers, error: ownedError } = await supabase
+        .from('ledgers')
+        .select(`
+          *,
+          ledger_balances(balance)
+        `)
+        .eq('is_archived', false)
+        .eq('owner_id', user.id);
+
+      if (ownedError) throw ownedError;
+
+      const { data: sharedLedgers, error: sharedError } = await supabase
+        .from('ledger_permissions')
+        .select(`
+          ledger:ledger_id(
+            *,
+            ledger_balances(balance)
+          )
+        `)
+        .eq('user_id', user.id);
+
+      if (sharedError) throw sharedError;
+
+      const ownedLedgersWithBalance: LedgerWithBalance[] = (ownedLedgers || []).map((ledger: any) => ({
+        ...ledger,
+        balance: ledger.ledger_balances?.[0]?.balance || 0,
+        is_owner: true,
+      }));
+
+      const sharedLedgersWithBalance: LedgerWithBalance[] = (sharedLedgers || [])
+        .filter((item: any) => item.ledger && !item.ledger.is_archived)
+        .map((item: any) => ({
+          ...item.ledger,
+          balance: item.ledger.ledger_balances?.[0]?.balance || 0,
+          is_owner: false,
+        }));
+
+      const allLedgers = [...ownedLedgersWithBalance, ...sharedLedgersWithBalance];
+      allLedgers.sort((a, b) => a.name.localeCompare(b.name));
+
+      setLedgers(allLedgers);
+    } catch (error) {
+      console.error('Error fetching ledgers:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="bg-white rounded-lg shadow">
+        <div className="p-6 border-b border-gray-200">
+          <h2 className="text-lg font-semibold text-gray-900">Your Ledgers</h2>
+        </div>
+        <div className="p-8 text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto"></div>
+          <p className="text-gray-600 mt-4">Loading ledgers...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (ledgers.length === 0) {
+    return (
+      <div className="bg-white rounded-lg shadow">
+        <div className="p-6 border-b border-gray-200">
+          <h2 className="text-lg font-semibold text-gray-900">Your Ledgers</h2>
+        </div>
+        <div className="p-8 text-center text-gray-500">
+          <Wallet className="h-12 w-12 text-gray-400 mx-auto mb-3" />
+          <p>No ledgers found</p>
+          <Link
+            to="/ledgers"
+            className="text-primary-600 hover:text-primary-700 font-medium mt-2 inline-block"
+          >
+            Create your first ledger
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-white rounded-lg shadow overflow-hidden">
+      <div className="p-6 border-b border-gray-200">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold text-gray-900">Your Ledgers</h2>
+          <Link
+            to="/ledgers"
+            className="text-sm text-primary-600 hover:text-primary-700 font-medium"
+          >
+            View all
+          </Link>
+        </div>
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="min-w-full divide-y divide-gray-200">
+          <thead className="bg-gray-50">
+            <tr>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Ledger Name
+              </th>
+              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Net Worth
+              </th>
+              <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Access
+              </th>
+            </tr>
+          </thead>
+          <tbody className="bg-white divide-y divide-gray-200">
+            {ledgers.map((ledger) => {
+              const balance = Number(ledger.balance);
+              const isPositive = balance >= 0;
+
+              return (
+                <tr key={ledger.id} className="hover:bg-gray-50 transition">
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="flex items-center gap-2">
+                      <Wallet className="h-5 w-5 text-gray-400" />
+                      <div>
+                        <div className="text-sm font-medium text-gray-900">
+                          {ledger.name}
+                        </div>
+                        {ledger.description && (
+                          <div className="text-xs text-gray-500">
+                            {ledger.description}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-right">
+                    <span
+                      className={`text-sm font-semibold ${
+                        isPositive ? 'text-income-600' : 'text-expense-600'
+                      }`}
+                    >
+                      ${Math.abs(balance).toLocaleString('en-US', {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-center">
+                    {ledger.is_owner ? (
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-100 text-primary-800">
+                        Owner
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                        <Users className="h-3 w-3 mr-1" />
+                        Shared
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
