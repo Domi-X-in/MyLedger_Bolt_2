@@ -23,13 +23,14 @@ interface TransactionCardProps {
   transaction: Transaction;
   onEdit: () => void;
   onDelete: () => void;
+  onViewHistory: () => void;
 }
 
-export default function TransactionCard({ transaction, onEdit, onDelete }: TransactionCardProps) {
+export default function TransactionCard({ transaction, onEdit, onDelete, onViewHistory }: TransactionCardProps) {
   const isIncome = transaction.amount > 0;
 
   return (
-    <SwipeableCard onEdit={onEdit} onDelete={onDelete}>
+    <SwipeableCard onEdit={onEdit} onDelete={onDelete} onViewHistory={onViewHistory}>
       <div
         className={`border-l-4 ${
           isIncome ? 'border-income-500' : 'border-expense-500'

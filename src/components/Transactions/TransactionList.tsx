@@ -392,6 +392,7 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                 transaction={transaction}
                 onEdit={() => setEditingTransaction(transaction)}
                 onDelete={() => handleDelete(transaction.id)}
+                onViewHistory={() => setAuditHistoryTransaction(transaction)}
               />
             ))}
           </div>
