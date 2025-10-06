@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { X, RotateCcw } from 'lucide-react';
+import { X, RotateCcw, RotateCw } from 'lucide-react';
 import { Chart as ChartJS, BarController, LineController } from 'chart.js';
 import { Chart } from 'react-chartjs-2';
 
@@ -33,12 +33,19 @@ export default function FullScreenChartModal({
   const [translateY, setTranslateY] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [startPos, setStartPos] = useState({ x: 0, y: 0 });
+  const [isPortrait, setIsPortrait] = useState(false);
   const chartRef = useRef<ChartJS>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
+
+      const checkOrientation = () => {
+        setIsPortrait(window.innerHeight > window.innerWidth);
+      };
+
+      checkOrientation();
 
       const handleEscape = (e: KeyboardEvent) => {
         if (e.key === 'Escape') {
@@ -47,10 +54,12 @@ export default function FullScreenChartModal({
       };
 
       document.addEventListener('keydown', handleEscape);
+      window.addEventListener('resize', checkOrientation);
 
       return () => {
         document.body.style.overflow = '';
         document.removeEventListener('keydown', handleEscape);
+        window.removeEventListener('resize', checkOrientation);
       };
     }
   }, [isOpen, onClose]);
@@ -180,12 +189,12 @@ export default function FullScreenChartModal({
     },
     plugins: {
       legend: {
-        position: 'top' as const,
+        position: (isPortrait ? 'bottom' : 'top') as const,
         labels: {
           usePointStyle: true,
-          padding: 20,
+          padding: isPortrait ? 12 : 20,
           font: {
-            size: 14,
+            size: isPortrait ? 11 : 14,
           },
         },
       },
@@ -196,12 +205,12 @@ export default function FullScreenChartModal({
         enabled: true,
         backgroundColor: 'rgba(0, 0, 0, 0.9)',
         titleFont: {
-          size: 16,
+          size: isPortrait ? 13 : 16,
         },
         bodyFont: {
-          size: 14,
+          size: isPortrait ? 11 : 14,
         },
-        padding: 16,
+        padding: isPortrait ? 12 : 16,
         displayColors: true,
         callbacks: {
           title: function (context: any) {
@@ -275,8 +284,10 @@ export default function FullScreenChartModal({
         },
         ticks: {
           font: {
-            size: 13,
+            size: isPortrait ? 10 : 13,
           },
+          maxRotation: isPortrait ? 90 : 0,
+          minRotation: isPortrait ? 45 : 0,
         },
       },
       y: {
@@ -284,7 +295,7 @@ export default function FullScreenChartModal({
         display: true,
         position: 'left' as const,
         title: {
-          display: true,
+          display: !isPortrait,
           text: 'Income / Expenses ($)',
           font: {
             size: 14,
@@ -292,7 +303,7 @@ export default function FullScreenChartModal({
         },
         ticks: {
           font: {
-            size: 13,
+            size: isPortrait ? 10 : 13,
           },
           callback: function (value: any) {
             return '$' + Math.abs(value).toLocaleString();
@@ -307,7 +318,7 @@ export default function FullScreenChartModal({
         display: true,
         position: 'right' as const,
         title: {
-          display: true,
+          display: !isPortrait,
           text: 'Cumulative Balance ($)',
           font: {
             size: 14,
@@ -318,7 +329,7 @@ export default function FullScreenChartModal({
         },
         ticks: {
           font: {
-            size: 13,
+            size: isPortrait ? 10 : 13,
           },
           callback: function (value: any) {
             return '$' + value.toLocaleString();
@@ -330,24 +341,34 @@ export default function FullScreenChartModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-white flex flex-col">
-      <div className="flex items-center justify-between p-4 bg-white border-b border-gray-200">
-        <h2 className="text-lg font-semibold text-gray-900">Financial Overview</h2>
+      <div className="flex items-center justify-between p-3 md:p-4 bg-white border-b border-gray-200">
+        <h2 className="text-base md:text-lg font-semibold text-gray-900">Financial Overview</h2>
         <button
           onClick={onClose}
           className="p-2 hover:bg-gray-100 rounded-lg transition text-gray-700"
           aria-label="Close full screen"
         >
-          <X className="h-6 w-6" />
+          <X className="h-5 w-5 md:h-6 md:w-6" />
         </button>
       </div>
 
-      <div className="flex-1 overflow-hidden p-4 bg-gray-50">
+      <div className="flex-1 overflow-hidden p-2 md:p-4 bg-gray-50">
         <div className="h-full flex flex-col">
-          <div className="flex items-center justify-center gap-2 mb-4">
+          {isPortrait && (
+            <div className="bg-gradient-to-r from-primary-50 to-primary-100 border border-primary-200 rounded-lg p-3 mb-3 text-center animate-pulse">
+              <div className="flex items-center justify-center gap-2 text-primary-700">
+                <RotateCw className="h-5 w-5" />
+                <p className="text-sm font-medium">
+                  Rotate your device to landscape for the best experience
+                </p>
+              </div>
+            </div>
+          )}
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-2 mb-3 md:mb-4">
             <div className="flex rounded-lg border border-gray-300 overflow-hidden bg-white shadow-sm">
               <button
                 onClick={() => onTimeRangeChange('3M')}
-                className={`px-4 py-2 text-sm font-medium transition ${
+                className={`px-3 py-1.5 md:px-4 md:py-2 text-xs md:text-sm font-medium transition ${
                   timeRange === '3M'
                     ? 'bg-primary-600 text-white'
                     : 'text-gray-700 hover:bg-gray-50'
@@ -357,7 +378,7 @@ export default function FullScreenChartModal({
               </button>
               <button
                 onClick={() => onTimeRangeChange('6M')}
-                className={`px-4 py-2 text-sm font-medium border-l border-gray-300 transition ${
+                className={`px-3 py-1.5 md:px-4 md:py-2 text-xs md:text-sm font-medium border-l border-gray-300 transition ${
                   timeRange === '6M'
                     ? 'bg-primary-600 text-white'
                     : 'text-gray-700 hover:bg-gray-50'
@@ -367,7 +388,7 @@ export default function FullScreenChartModal({
               </button>
               <button
                 onClick={() => onTimeRangeChange('1Y')}
-                className={`px-4 py-2 text-sm font-medium border-l border-gray-300 transition ${
+                className={`px-3 py-1.5 md:px-4 md:py-2 text-xs md:text-sm font-medium border-l border-gray-300 transition ${
                   timeRange === '1Y'
                     ? 'bg-primary-600 text-white'
                     : 'text-gray-700 hover:bg-gray-50'
@@ -377,7 +398,7 @@ export default function FullScreenChartModal({
               </button>
               <button
                 onClick={() => onTimeRangeChange('All')}
-                className={`px-4 py-2 text-sm font-medium border-l border-gray-300 transition ${
+                className={`px-3 py-1.5 md:px-4 md:py-2 text-xs md:text-sm font-medium border-l border-gray-300 transition ${
                   timeRange === 'All'
                     ? 'bg-primary-600 text-white'
                     : 'text-gray-700 hover:bg-gray-50'
@@ -389,11 +410,11 @@ export default function FullScreenChartModal({
             {isZoomed && (
               <button
                 onClick={handleResetZoom}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-white hover:bg-gray-50 border border-gray-300 text-gray-700 text-sm font-medium rounded-lg shadow-sm transition"
+                className="inline-flex items-center gap-1 md:gap-2 px-3 py-1.5 md:px-4 md:py-2 bg-white hover:bg-gray-50 border border-gray-300 text-gray-700 text-xs md:text-sm font-medium rounded-lg shadow-sm transition"
                 title="Reset Zoom"
               >
-                <RotateCcw className="h-4 w-4" />
-                Reset
+                <RotateCcw className="h-3.5 w-3.5 md:h-4 md:w-4" />
+                <span className="hidden sm:inline">Reset</span>
               </button>
             )}
           </div>
@@ -418,12 +439,9 @@ export default function FullScreenChartModal({
             </div>
           </div>
 
-          <div className="text-center mt-4">
-            <p className="text-sm text-gray-600">
-              Pinch to zoom • Drag to pan • Scroll wheel to zoom
-            </p>
-            <p className="text-xs text-gray-500 mt-1">
-              Rotate device to landscape for better viewing
+          <div className="text-center mt-2 md:mt-4">
+            <p className="text-xs md:text-sm text-gray-600">
+              Pinch to zoom • Drag to pan{!isPortrait && ' • Scroll wheel to zoom'}
             </p>
           </div>
         </div>
