@@ -321,27 +321,30 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
         <button
           onClick={handleDownloadTemplate}
           className="inline-flex items-center px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium rounded-lg transition text-sm"
+          title="Download Template"
         >
-          <FileText className="h-4 w-4 mr-2" />
-          Download Template
+          <FileText className="h-4 w-4 sm:mr-2" />
+          <span className="hidden sm:inline">Download Template</span>
         </button>
 
         <button
           onClick={() => fileInputRef.current?.click()}
           disabled={importing}
           className="inline-flex items-center px-3 py-2 bg-income-600 hover:bg-income-700 text-white font-medium rounded-lg transition disabled:opacity-50 text-sm"
+          title={importing ? 'Importing...' : 'Import CSV'}
         >
-          <Upload className="h-4 w-4 mr-2" />
-          {importing ? 'Importing...' : 'Import CSV'}
+          <Upload className="h-4 w-4 sm:mr-2" />
+          <span className="hidden sm:inline">{importing ? 'Importing...' : 'Import CSV'}</span>
         </button>
 
         <button
           onClick={handleExport}
           disabled={exporting}
           className="inline-flex items-center px-3 py-2 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-lg transition disabled:opacity-50 text-sm"
+          title={exporting ? 'Exporting...' : 'Export CSV'}
         >
-          <Download className="h-4 w-4 mr-2" />
-          {exporting ? 'Exporting...' : 'Export CSV'}
+          <Download className="h-4 w-4 sm:mr-2" />
+          <span className="hidden sm:inline">{exporting ? 'Exporting...' : 'Export CSV'}</span>
         </button>
 
         <input

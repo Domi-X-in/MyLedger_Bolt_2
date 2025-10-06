@@ -176,8 +176,10 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                   ? 'bg-primary-600 text-white'
                   : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
               }`}
+              title="All"
             >
-              All
+              <span className="hidden sm:inline">All</span>
+              <Filter className="h-5 w-5 sm:hidden" />
             </button>
             <button
               onClick={() => setFilter('income')}
@@ -186,8 +188,10 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                   ? 'bg-income-600 text-white'
                   : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
               }`}
+              title="Income"
             >
-              Income
+              <span className="hidden sm:inline">Income</span>
+              <ArrowUpCircle className="h-5 w-5 sm:hidden" />
             </button>
             <button
               onClick={() => setFilter('expense')}
@@ -196,8 +200,10 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                   ? 'bg-expense-600 text-white'
                   : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
               }`}
+              title="Expenses"
             >
-              Expenses
+              <span className="hidden sm:inline">Expenses</span>
+              <ArrowDownCircle className="h-5 w-5 sm:hidden" />
             </button>
           </div>
 
@@ -205,9 +211,10 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
             <button
               onClick={handleNewClick}
               className="inline-flex items-center px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg transition"
+              title="New Transaction"
             >
-              <Plus className="h-5 w-5 mr-2" />
-              New Transaction
+              <Plus className="h-5 w-5 sm:mr-2" />
+              <span className="hidden sm:inline">New Transaction</span>
             </button>
             <ImportExportButtons
               onImportSuccess={fetchTransactions}
