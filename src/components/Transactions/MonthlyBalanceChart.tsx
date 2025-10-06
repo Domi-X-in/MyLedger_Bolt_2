@@ -54,25 +54,34 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
 
       if (!transactions || transactions.length === 0) {
         setData([]);
+        setFilteredData([]);
         return;
       }
 
       const monthlyMap = new Map<string, { income: number; expenses: number }>();
 
       transactions.forEach((transaction) => {
-        const date = parseISO(transaction.transaction_date);
-        const monthKey = format(date, 'yyyy-MM');
-        const monthLabel = format(date, 'MMM yyyy');
+        if (!transaction.transaction_date || transaction.amount == null) {
+          return;
+        }
+
+        try {
+          const date = parseISO(transaction.transaction_date);
+          const monthKey = format(date, 'yyyy-MM');
+          const monthLabel = format(date, 'MMM yyyy');
 
         if (!monthlyMap.has(monthKey)) {
           monthlyMap.set(monthKey, { income: 0, expenses: 0 });
         }
 
-        const monthData = monthlyMap.get(monthKey)!;
-        if (transaction.amount > 0) {
-          monthData.income += transaction.amount;
-        } else {
-          monthData.expenses += Math.abs(transaction.amount);
+          const monthData = monthlyMap.get(monthKey)!;
+          if (transaction.amount > 0) {
+            monthData.income += transaction.amount;
+          } else {
+            monthData.expenses += Math.abs(transaction.amount);
+          }
+        } catch (err) {
+          console.error('Error parsing transaction date:', err);
         }
       });
 
@@ -155,12 +164,12 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
   }
 
   const chartData = {
-    labels: filteredData.map((d) => d.month),
+    labels: filteredData.map((d) => d?.month || ''),
     datasets: [
       {
         type: 'bar' as const,
         label: 'Income',
-        data: filteredData.map((d) => d.income),
+        data: filteredData.map((d) => d?.income || 0),
         backgroundColor: 'rgba(34, 197, 94, 0.8)',
         borderColor: 'rgb(34, 197, 94)',
         borderWidth: 1,
@@ -169,7 +178,7 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
       {
         type: 'bar' as const,
         label: 'Expenses',
-        data: filteredData.map((d) => -d.expenses),
+        data: filteredData.map((d) => -(d?.expenses || 0)),
         backgroundColor: 'rgba(239, 68, 68, 0.8)',
         borderColor: 'rgb(239, 68, 68)',
         borderWidth: 1,
@@ -178,7 +187,7 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
       {
         type: 'line' as const,
         label: 'Cumulative Balance',
-        data: filteredData.map((d) => d.cumulativeBalance),
+        data: filteredData.map((d) => d?.cumulativeBalance || 0),
         borderColor: 'rgb(59, 130, 246)',
         backgroundColor: 'rgba(59, 130, 246, 0.1)',
         borderWidth: 3,
@@ -294,9 +303,9 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
     },
   };
 
-  const latestData = filteredData[filteredData.length - 1];
-  const totalIncome = filteredData.reduce((sum, d) => sum + d.income, 0);
-  const totalExpenses = filteredData.reduce((sum, d) => sum + d.expenses, 0);
+  const latestData = filteredData.length > 0 ? filteredData[filteredData.length - 1] : null;
+  const totalIncome = filteredData.reduce((sum, d) => sum + (d.income || 0), 0);
+  const totalExpenses = filteredData.reduce((sum, d) => sum + (d.expenses || 0), 0);
   const currentBalance = latestData?.cumulativeBalance || 0;
 
   return (
