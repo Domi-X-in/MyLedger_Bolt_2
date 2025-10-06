@@ -17,7 +17,7 @@ export default function Loans({ mode = 'list' }: LoansProps) {
   return (
     <MainLayout
       pageTitle="Loans"
-      pageSubtitle="Track borrowing and lending activities"
+      pageSubtitle="Track loans activities"
     >
       <div className="space-y-6">
         <div className="flex justify-between items-center">

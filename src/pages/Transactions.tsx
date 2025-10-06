@@ -13,7 +13,7 @@ export default function Transactions({ showNew = false }: TransactionsProps) {
   return (
     <MainLayout
       pageTitle="Transactions"
-      pageSubtitle="Track your income and expenses"
+      pageSubtitle="Account activity"
     >
       <div className="space-y-3 md:space-y-6">
         <div className="hidden md:block">
