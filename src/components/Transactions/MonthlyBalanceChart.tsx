@@ -4,7 +4,8 @@ import { Chart } from 'react-chartjs-2';
 import zoomPlugin from 'chartjs-plugin-zoom';
 import { supabase } from '../../lib/supabase';
 import { format, parseISO, subMonths } from 'date-fns';
-import { RotateCcw, ChevronDown, ChevronUp } from 'lucide-react';
+import { RotateCcw, ChevronDown, ChevronUp, Maximize2 } from 'lucide-react';
+import FullScreenChartModal from './FullScreenChartModal';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, Title, Tooltip, Legend, zoomPlugin);
 
@@ -28,6 +29,7 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
   const [timeRange, setTimeRange] = useState<TimeRange>('All');
   const [isZoomed, setIsZoomed] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isFullScreen, setIsFullScreen] = useState(false);
   const chartRef = useRef<ChartJS>(null);
 
   useEffect(() => {
@@ -298,7 +300,16 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
   const currentBalance = latestData?.cumulativeBalance || 0;
 
   return (
-    <div className="bg-white rounded-lg shadow overflow-hidden">
+    <>
+      <FullScreenChartModal
+        isOpen={isFullScreen}
+        onClose={() => setIsFullScreen(false)}
+        chartData={filteredData}
+        timeRange={timeRange}
+        onTimeRangeChange={handleTimeRangeChange}
+      />
+
+      <div className="bg-white rounded-lg shadow overflow-hidden">
       <div className="p-4 md:p-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold text-gray-900">Monthly Income, Expenses & Balance</h2>
@@ -381,22 +392,33 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
             </p>
           </div>
         </div>
-        <button
-          onClick={() => setIsExpanded(!isExpanded)}
-          className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-primary-600 hover:bg-primary-700 text-white text-sm font-medium rounded-lg transition"
-        >
-          {isExpanded ? (
-            <>
-              <ChevronUp className="h-4 w-4" />
-              Hide Chart
-            </>
-          ) : (
-            <>
-              <ChevronDown className="h-4 w-4" />
-              View Chart
-            </>
+        <div className="flex gap-2">
+          <button
+            onClick={() => setIsExpanded(!isExpanded)}
+            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-primary-600 hover:bg-primary-700 text-white text-sm font-medium rounded-lg transition"
+          >
+            {isExpanded ? (
+              <>
+                <ChevronUp className="h-4 w-4" />
+                Hide Chart
+              </>
+            ) : (
+              <>
+                <ChevronDown className="h-4 w-4" />
+                View Chart
+              </>
+            )}
+          </button>
+          {isExpanded && (
+            <button
+              onClick={() => setIsFullScreen(true)}
+              className="flex items-center justify-center gap-2 px-4 py-2.5 bg-gray-700 hover:bg-gray-800 text-white text-sm font-medium rounded-lg transition"
+              title="Full Screen"
+            >
+              <Maximize2 className="h-4 w-4" />
+            </button>
           )}
-        </button>
+        </div>
       </div>
 
       <div className={`md:block ${
@@ -463,7 +485,8 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
           Use mouse wheel to zoom, click and drag to pan
         </p>
       </div>
+      </div>
     </div>
-    </div>
+    </>
   );
 }

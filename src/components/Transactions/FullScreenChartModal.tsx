@@ -1,0 +1,431 @@
+import { useEffect, useRef, useState } from 'react';
+import { X, RotateCcw } from 'lucide-react';
+import { Chart as ChartJS } from 'chart.js';
+import { Chart } from 'react-chartjs-2';
+
+interface MonthlyData {
+  month: string;
+  income: number;
+  expenses: number;
+  cumulativeBalance: number;
+}
+
+interface FullScreenChartModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  chartData: MonthlyData[];
+  timeRange: string;
+  onTimeRangeChange: (range: '3M' | '6M' | '1Y' | 'All') => void;
+}
+
+export default function FullScreenChartModal({
+  isOpen,
+  onClose,
+  chartData,
+  timeRange,
+  onTimeRangeChange,
+}: FullScreenChartModalProps) {
+  const [isZoomed, setIsZoomed] = useState(false);
+  const [scale, setScale] = useState(1);
+  const [translateX, setTranslateX] = useState(0);
+  const [translateY, setTranslateY] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const [startPos, setStartPos] = useState({ x: 0, y: 0 });
+  const chartRef = useRef<ChartJS>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      document.body.style.overflow = 'hidden';
+
+      const handleEscape = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') {
+          onClose();
+        }
+      };
+
+      document.addEventListener('keydown', handleEscape);
+
+      return () => {
+        document.body.style.overflow = '';
+        document.removeEventListener('keydown', handleEscape);
+      };
+    }
+  }, [isOpen, onClose]);
+
+  const handleResetZoom = () => {
+    if (chartRef.current) {
+      chartRef.current.resetZoom();
+      setIsZoomed(false);
+    }
+    setScale(1);
+    setTranslateX(0);
+    setTranslateY(0);
+  };
+
+  const handlePinchZoom = (e: TouchEvent) => {
+    if (e.touches.length === 2) {
+      e.preventDefault();
+
+      const touch1 = e.touches[0];
+      const touch2 = e.touches[1];
+
+      const distance = Math.hypot(
+        touch2.clientX - touch1.clientX,
+        touch2.clientY - touch1.clientY
+      );
+
+      if (!containerRef.current?.dataset.initialDistance) {
+        containerRef.current!.dataset.initialDistance = distance.toString();
+        containerRef.current!.dataset.initialScale = scale.toString();
+      } else {
+        const initialDistance = parseFloat(containerRef.current.dataset.initialDistance);
+        const initialScale = parseFloat(containerRef.current.dataset.initialScale);
+        const newScale = Math.max(1, Math.min(4, initialScale * (distance / initialDistance)));
+        setScale(newScale);
+        setIsZoomed(newScale > 1);
+      }
+    }
+  };
+
+  const handleTouchEnd = () => {
+    if (containerRef.current) {
+      delete containerRef.current.dataset.initialDistance;
+      delete containerRef.current.dataset.initialScale;
+    }
+    setIsDragging(false);
+  };
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length === 1 && scale > 1) {
+      setIsDragging(true);
+      setStartPos({
+        x: e.touches[0].clientX - translateX,
+        y: e.touches[0].clientY - translateY,
+      });
+    }
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (e.touches.length === 2) {
+      handlePinchZoom(e as any);
+    } else if (isDragging && e.touches.length === 1 && scale > 1) {
+      const newX = e.touches[0].clientX - startPos.x;
+      const newY = e.touches[0].clientY - startPos.y;
+      setTranslateX(newX);
+      setTranslateY(newY);
+    }
+  };
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (container && isOpen) {
+      container.addEventListener('touchmove', handlePinchZoom as any, { passive: false });
+      container.addEventListener('touchend', handleTouchEnd);
+
+      return () => {
+        container.removeEventListener('touchmove', handlePinchZoom as any);
+        container.removeEventListener('touchend', handleTouchEnd);
+      };
+    }
+  }, [isOpen, scale]);
+
+  if (!isOpen) return null;
+
+  const data = {
+    labels: chartData.map((d) => d.month),
+    datasets: [
+      {
+        type: 'bar' as const,
+        label: 'Income',
+        data: chartData.map((d) => d.income),
+        backgroundColor: 'rgba(34, 197, 94, 0.8)',
+        borderColor: 'rgb(34, 197, 94)',
+        borderWidth: 2,
+        yAxisID: 'y',
+      },
+      {
+        type: 'bar' as const,
+        label: 'Expenses',
+        data: chartData.map((d) => -d.expenses),
+        backgroundColor: 'rgba(239, 68, 68, 0.8)',
+        borderColor: 'rgb(239, 68, 68)',
+        borderWidth: 2,
+        yAxisID: 'y',
+      },
+      {
+        type: 'line' as const,
+        label: 'Cumulative Balance',
+        data: chartData.map((d) => d.cumulativeBalance),
+        borderColor: 'rgb(59, 130, 246)',
+        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+        borderWidth: 4,
+        pointRadius: 6,
+        pointHoverRadius: 9,
+        tension: 0.3,
+        yAxisID: 'y1',
+        fill: false,
+      },
+    ],
+  };
+
+  const options = {
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: {
+      mode: 'index' as const,
+      intersect: false,
+    },
+    plugins: {
+      legend: {
+        position: 'top' as const,
+        labels: {
+          usePointStyle: true,
+          padding: 20,
+          font: {
+            size: 14,
+          },
+        },
+      },
+      title: {
+        display: false,
+      },
+      tooltip: {
+        enabled: true,
+        backgroundColor: 'rgba(0, 0, 0, 0.9)',
+        titleFont: {
+          size: 16,
+        },
+        bodyFont: {
+          size: 14,
+        },
+        padding: 16,
+        displayColors: true,
+        callbacks: {
+          title: function (context: any) {
+            return `${context[0].label}`;
+          },
+          label: function (context: any) {
+            const label = context.dataset.label || '';
+            const value = context.parsed.y;
+
+            if (label === 'Expenses') {
+              return `${label}: $${Math.abs(value).toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })}`;
+            }
+
+            return `${label}: $${value.toLocaleString('en-US', {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })}`;
+          },
+          footer: function (context: any) {
+            const dataIndex = context[0].dataIndex;
+            const monthData = chartData[dataIndex];
+            const netChange = monthData.income - monthData.expenses;
+
+            return [
+              '',
+              `Net Change: $${netChange.toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })}`,
+              `Ending Balance: $${monthData.cumulativeBalance.toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })}`,
+            ];
+          },
+        },
+      },
+      zoom: {
+        zoom: {
+          wheel: {
+            enabled: true,
+          },
+          pinch: {
+            enabled: true,
+          },
+          mode: 'x',
+          onZoomComplete: () => {
+            setIsZoomed(true);
+          },
+        },
+        pan: {
+          enabled: true,
+          mode: 'x',
+          onPanComplete: () => {
+            setIsZoomed(true);
+          },
+        },
+        limits: {
+          x: { min: 'original', max: 'original' },
+        },
+      },
+    },
+    scales: {
+      x: {
+        grid: {
+          display: true,
+          color: 'rgba(0, 0, 0, 0.05)',
+        },
+        ticks: {
+          font: {
+            size: 13,
+          },
+        },
+      },
+      y: {
+        type: 'linear' as const,
+        display: true,
+        position: 'left' as const,
+        title: {
+          display: true,
+          text: 'Income / Expenses ($)',
+          font: {
+            size: 14,
+          },
+        },
+        ticks: {
+          font: {
+            size: 13,
+          },
+          callback: function (value: any) {
+            return '$' + Math.abs(value).toLocaleString();
+          },
+        },
+        grid: {
+          color: 'rgba(0, 0, 0, 0.05)',
+        },
+      },
+      y1: {
+        type: 'linear' as const,
+        display: true,
+        position: 'right' as const,
+        title: {
+          display: true,
+          text: 'Cumulative Balance ($)',
+          font: {
+            size: 14,
+          },
+        },
+        grid: {
+          drawOnChartArea: false,
+        },
+        ticks: {
+          font: {
+            size: 13,
+          },
+          callback: function (value: any) {
+            return '$' + value.toLocaleString();
+          },
+        },
+      },
+    },
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black bg-opacity-95 flex flex-col">
+      <div className="flex items-center justify-between p-4 bg-gray-900 text-white">
+        <h2 className="text-lg font-semibold">Financial Overview</h2>
+        <button
+          onClick={onClose}
+          className="p-2 hover:bg-gray-800 rounded-lg transition"
+          aria-label="Close full screen"
+        >
+          <X className="h-6 w-6" />
+        </button>
+      </div>
+
+      <div className="flex-1 overflow-hidden p-4">
+        <div className="h-full flex flex-col">
+          <div className="flex items-center justify-center gap-2 mb-4">
+            <div className="flex rounded-lg border border-gray-600 overflow-hidden bg-gray-800">
+              <button
+                onClick={() => onTimeRangeChange('3M')}
+                className={`px-4 py-2 text-sm font-medium transition ${
+                  timeRange === '3M'
+                    ? 'bg-primary-600 text-white'
+                    : 'text-gray-300 hover:bg-gray-700'
+                }`}
+              >
+                3M
+              </button>
+              <button
+                onClick={() => onTimeRangeChange('6M')}
+                className={`px-4 py-2 text-sm font-medium border-l border-gray-600 transition ${
+                  timeRange === '6M'
+                    ? 'bg-primary-600 text-white'
+                    : 'text-gray-300 hover:bg-gray-700'
+                }`}
+              >
+                6M
+              </button>
+              <button
+                onClick={() => onTimeRangeChange('1Y')}
+                className={`px-4 py-2 text-sm font-medium border-l border-gray-600 transition ${
+                  timeRange === '1Y'
+                    ? 'bg-primary-600 text-white'
+                    : 'text-gray-300 hover:bg-gray-700'
+                }`}
+              >
+                1Y
+              </button>
+              <button
+                onClick={() => onTimeRangeChange('All')}
+                className={`px-4 py-2 text-sm font-medium border-l border-gray-600 transition ${
+                  timeRange === 'All'
+                    ? 'bg-primary-600 text-white'
+                    : 'text-gray-300 hover:bg-gray-700'
+                }`}
+              >
+                All
+              </button>
+            </div>
+            {isZoomed && (
+              <button
+                onClick={handleResetZoom}
+                className="inline-flex items-center gap-2 px-4 py-2 bg-gray-800 hover:bg-gray-700 text-white text-sm font-medium rounded-lg transition"
+                title="Reset Zoom"
+              >
+                <RotateCcw className="h-4 w-4" />
+                Reset
+              </button>
+            )}
+          </div>
+
+          <div
+            ref={containerRef}
+            className="flex-1 relative overflow-hidden touch-none"
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={() => setIsDragging(false)}
+          >
+            <div
+              style={{
+                transform: `scale(${scale}) translate(${translateX / scale}px, ${translateY / scale}px)`,
+                transformOrigin: 'center center',
+                transition: isDragging ? 'none' : 'transform 0.2s ease-out',
+                width: '100%',
+                height: '100%',
+              }}
+            >
+              <Chart ref={chartRef} type="bar" data={data} options={options} />
+            </div>
+          </div>
+
+          <div className="text-center mt-4">
+            <p className="text-sm text-gray-400">
+              Pinch to zoom • Drag to pan • Scroll wheel to zoom
+            </p>
+            <p className="text-xs text-gray-500 mt-1">
+              Rotate device to landscape for better viewing
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
