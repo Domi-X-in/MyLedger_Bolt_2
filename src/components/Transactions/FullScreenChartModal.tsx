@@ -193,6 +193,14 @@ export default function FullScreenChartModal({
   const options = {
     responsive: true,
     maintainAspectRatio: false,
+    layout: {
+      padding: {
+        left: isLandscapeMobile ? 5 : 10,
+        right: isLandscapeMobile ? 5 : 10,
+        top: isLandscapeMobile ? 5 : 10,
+        bottom: isLandscapeMobile ? 15 : 10,
+      },
+    },
     interaction: {
       mode: 'index' as const,
       intersect: false,
