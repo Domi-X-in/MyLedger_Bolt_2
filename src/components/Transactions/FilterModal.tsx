@@ -24,6 +24,11 @@ export default function FilterModal({
 }: FilterModalProps) {
   if (!isOpen) return null;
 
+  const handleLedgerChange = (ledgerId: string) => {
+    onLedgerChange(ledgerId);
+    onClose();
+  };
+
   const handleApply = () => {
     onClose();
   };
@@ -91,7 +96,7 @@ export default function FilterModal({
             </label>
             <div className="space-y-2">
               <button
-                onClick={() => onLedgerChange('all')}
+                onClick={() => handleLedgerChange('all')}
                 className={`w-full text-left px-4 py-3 rounded-lg transition ${
                   selectedLedger === 'all'
                     ? 'bg-primary-50 border-2 border-primary-600 text-primary-900 font-medium'
@@ -103,7 +108,7 @@ export default function FilterModal({
               {ledgers.map((ledger) => (
                 <button
                   key={ledger.id}
-                  onClick={() => onLedgerChange(ledger.id)}
+                  onClick={() => handleLedgerChange(ledger.id)}
                   className={`w-full text-left px-4 py-3 rounded-lg transition ${
                     selectedLedger === ledger.id
                       ? 'bg-primary-50 border-2 border-primary-600 text-primary-900 font-medium'
