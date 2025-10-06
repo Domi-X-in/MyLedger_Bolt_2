@@ -167,20 +167,20 @@ export default function AuditHistoryModal({
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] flex flex-col">
-        <div className="flex items-center justify-between p-6 border-b border-gray-200">
-          <div>
-            <h2 className="text-2xl font-bold text-gray-900">Transaction History</h2>
-            <p className="mt-1 text-sm text-gray-600">{transactionDescription}</p>
+        <div className="flex items-center justify-between p-4 md:p-6 border-b border-gray-200">
+          <div className="flex-1 min-w-0 mr-3">
+            <h2 className="text-lg md:text-2xl font-bold text-gray-900">Transaction History</h2>
+            <p className="mt-1 text-xs md:text-sm text-gray-600 truncate">{transactionDescription}</p>
           </div>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 transition"
+            className="text-gray-400 hover:text-gray-600 transition flex-shrink-0"
           >
-            <X className="h-6 w-6" />
+            <X className="h-5 w-5 md:h-6 md:w-6" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="flex-1 overflow-y-auto p-3 md:p-6">
           {loading ? (
             <div className="flex items-center justify-center py-12">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
@@ -194,31 +194,33 @@ export default function AuditHistoryModal({
               </p>
             </div>
           ) : (
-            <div className="space-y-6">
+            <div className="space-y-4 md:space-y-6">
               {auditLogs.map((log, index) => (
                 <div key={log.id} className="relative">
                   {index !== auditLogs.length - 1 && (
                     <div className="absolute left-5 top-12 bottom-0 w-0.5 bg-gray-200"></div>
                   )}
 
-                  <div className="flex gap-4">
-                    <div className="flex-shrink-0">
+                  <div className="flex gap-2 md:gap-4">
+                    <div className="flex-shrink-0 hidden md:block">
                       <div className="h-10 w-10 rounded-full bg-gray-100 flex items-center justify-center">
                         <Clock className="h-5 w-5 text-gray-600" />
                       </div>
                     </div>
 
-                    <div className="flex-1 bg-gray-50 rounded-lg p-4">
-                      <div className="flex items-center justify-between mb-3">
-                        <div className="flex items-center gap-3">
+                    <div className="flex-1 bg-gray-50 rounded-lg p-3 md:p-4">
+                      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 mb-3">
+                        <div className="flex items-center gap-2 md:gap-3">
                           {getActionBadge(log.action_type)}
-                          <div className="flex items-center text-sm text-gray-600">
-                            <User className="h-4 w-4 mr-1" />
-                            {log.user?.full_name || log.user?.email || 'Unknown User'}
+                          <div className="flex items-center text-xs md:text-sm text-gray-600">
+                            <User className="h-3 w-3 md:h-4 md:w-4 mr-1" />
+                            <span className="truncate max-w-[150px] md:max-w-none">
+                              {log.user?.full_name || log.user?.email || 'Unknown User'}
+                            </span>
                           </div>
                         </div>
-                        <div className="flex items-center text-sm text-gray-500">
-                          <Calendar className="h-4 w-4 mr-1" />
+                        <div className="flex items-center text-xs md:text-sm text-gray-500">
+                          <Calendar className="h-3 w-3 md:h-4 md:w-4 mr-1" />
                           <span title={format(new Date(log.changed_at), 'PPpp')}>
                             {formatDistanceToNow(new Date(log.changed_at), { addSuffix: true })}
                           </span>
@@ -227,56 +229,76 @@ export default function AuditHistoryModal({
 
                       {log.action_type === 'updated' && log.changed_fields.length > 0 && (
                         <div className="space-y-2">
-                          <h4 className="text-sm font-semibold text-gray-700 mb-2">Changes:</h4>
+                          <h4 className="text-xs md:text-sm font-semibold text-gray-700 mb-2">Changes:</h4>
                           <div className="bg-white rounded border border-gray-200 overflow-hidden">
-                            <table className="min-w-full divide-y divide-gray-200">
-                              <thead className="bg-gray-50">
-                                <tr>
-                                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">
-                                    Field
-                                  </th>
-                                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">
-                                    Old Value
-                                  </th>
-                                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">
-                                    New Value
-                                  </th>
-                                </tr>
-                              </thead>
-                              <tbody className="divide-y divide-gray-200">
-                                {log.changed_fields.map((field) => (
-                                  <tr key={field}>
-                                    <td className="px-4 py-2 text-sm font-medium text-gray-900">
-                                      {FIELD_LABELS[field] || field}
-                                    </td>
-                                    <td className="px-4 py-2 text-sm text-gray-600">
-                                      <span className="line-through text-red-600">
-                                        {formatValue(field, log.old_values?.[field])}
-                                      </span>
-                                    </td>
-                                    <td className="px-4 py-2 text-sm text-gray-900 font-medium">
-                                      <span className="text-green-600">
-                                        {formatValue(field, log.new_values?.[field])}
-                                      </span>
-                                    </td>
+                            <div className="hidden md:block overflow-x-auto">
+                              <table className="min-w-full divide-y divide-gray-200">
+                                <thead className="bg-gray-50">
+                                  <tr>
+                                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">
+                                      Field
+                                    </th>
+                                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">
+                                      Old Value
+                                    </th>
+                                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">
+                                      New Value
+                                    </th>
                                   </tr>
-                                ))}
-                              </tbody>
-                            </table>
+                                </thead>
+                                <tbody className="divide-y divide-gray-200">
+                                  {log.changed_fields.map((field) => (
+                                    <tr key={field}>
+                                      <td className="px-4 py-2 text-sm font-medium text-gray-900">
+                                        {FIELD_LABELS[field] || field}
+                                      </td>
+                                      <td className="px-4 py-2 text-sm text-gray-600">
+                                        <span className="line-through text-red-600">
+                                          {formatValue(field, log.old_values?.[field])}
+                                        </span>
+                                      </td>
+                                      <td className="px-4 py-2 text-sm text-gray-900 font-medium">
+                                        <span className="text-green-600">
+                                          {formatValue(field, log.new_values?.[field])}
+                                        </span>
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                            <div className="md:hidden divide-y divide-gray-200">
+                              {log.changed_fields.map((field) => (
+                                <div key={field} className="p-2 space-y-1">
+                                  <div className="text-xs font-semibold text-gray-900">
+                                    {FIELD_LABELS[field] || field}
+                                  </div>
+                                  <div className="flex items-center gap-2 text-xs">
+                                    <span className="text-red-600 line-through flex-1 truncate">
+                                      {formatValue(field, log.old_values?.[field])}
+                                    </span>
+                                    <span className="text-gray-400">→</span>
+                                    <span className="text-green-600 font-medium flex-1 truncate">
+                                      {formatValue(field, log.new_values?.[field])}
+                                    </span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
                           </div>
                         </div>
                       )}
 
                       {log.action_type === 'created' && log.new_values && (
                         <div className="space-y-2">
-                          <h4 className="text-sm font-semibold text-gray-700 mb-2">Initial Values:</h4>
-                          <div className="bg-white rounded border border-gray-200 p-3 space-y-1">
+                          <h4 className="text-xs md:text-sm font-semibold text-gray-700 mb-2">Initial Values:</h4>
+                          <div className="bg-white rounded border border-gray-200 p-2 md:p-3 space-y-1">
                             {Object.entries(log.new_values)
                               .filter(([key]) => FIELD_LABELS[key])
                               .map(([key, value]) => (
-                                <div key={key} className="flex justify-between text-sm">
-                                  <span className="text-gray-600">{FIELD_LABELS[key]}:</span>
-                                  <span className="font-medium text-gray-900">
+                                <div key={key} className="flex justify-between text-xs md:text-sm gap-2">
+                                  <span className="text-gray-600 flex-shrink-0">{FIELD_LABELS[key]}:</span>
+                                  <span className="font-medium text-gray-900 truncate text-right">
                                     {formatValue(key, value)}
                                   </span>
                                 </div>
@@ -287,14 +309,14 @@ export default function AuditHistoryModal({
 
                       {log.action_type === 'deleted' && log.old_values && (
                         <div className="space-y-2">
-                          <h4 className="text-sm font-semibold text-gray-700 mb-2">Deleted Values:</h4>
-                          <div className="bg-white rounded border border-red-200 p-3 space-y-1">
+                          <h4 className="text-xs md:text-sm font-semibold text-gray-700 mb-2">Deleted Values:</h4>
+                          <div className="bg-white rounded border border-red-200 p-2 md:p-3 space-y-1">
                             {Object.entries(log.old_values)
                               .filter(([key]) => FIELD_LABELS[key])
                               .map(([key, value]) => (
-                                <div key={key} className="flex justify-between text-sm">
-                                  <span className="text-gray-600">{FIELD_LABELS[key]}:</span>
-                                  <span className="font-medium text-red-600 line-through">
+                                <div key={key} className="flex justify-between text-xs md:text-sm gap-2">
+                                  <span className="text-gray-600 flex-shrink-0">{FIELD_LABELS[key]}:</span>
+                                  <span className="font-medium text-red-600 line-through truncate text-right">
                                     {formatValue(key, value)}
                                   </span>
                                 </div>
