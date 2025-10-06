@@ -352,82 +352,21 @@ export default function FullScreenChartModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-white flex flex-col">
-      <div className={`flex items-center justify-between bg-white border-b border-gray-200 ${
-        isLandscapeMobile ? 'p-1.5' : 'p-3 md:p-4'
-      }`}>
-        <div className="flex items-center gap-2 flex-1 min-w-0">
-          <h2 className={`font-semibold text-gray-900 ${
-            isLandscapeMobile ? 'text-sm' : 'text-base md:text-lg'
-          }`}>Financial Overview</h2>
-
-          {isLandscapeMobile && (
-            <div className="flex rounded-md border border-gray-300 overflow-hidden bg-white">
-              <button
-                onClick={() => onTimeRangeChange('3M')}
-                className={`px-2 py-0.5 text-[10px] font-medium transition ${
-                  timeRange === '3M'
-                    ? 'bg-primary-600 text-white'
-                    : 'text-gray-700 hover:bg-gray-50'
-                }`}
-              >
-                3M
-              </button>
-              <button
-                onClick={() => onTimeRangeChange('6M')}
-                className={`px-2 py-0.5 text-[10px] font-medium border-l border-gray-300 transition ${
-                  timeRange === '6M'
-                    ? 'bg-primary-600 text-white'
-                    : 'text-gray-700 hover:bg-gray-50'
-                }`}
-              >
-                6M
-              </button>
-              <button
-                onClick={() => onTimeRangeChange('1Y')}
-                className={`px-2 py-0.5 text-[10px] font-medium border-l border-gray-300 transition ${
-                  timeRange === '1Y'
-                    ? 'bg-primary-600 text-white'
-                    : 'text-gray-700 hover:bg-gray-50'
-                }`}
-              >
-                1Y
-              </button>
-              <button
-                onClick={() => onTimeRangeChange('All')}
-                className={`px-2 py-0.5 text-[10px] font-medium border-l border-gray-300 transition ${
-                  timeRange === 'All'
-                    ? 'bg-primary-600 text-white'
-                    : 'text-gray-700 hover:bg-gray-50'
-                }`}
-              >
-                All
-              </button>
-            </div>
-          )}
-
-          {isLandscapeMobile && isZoomed && (
-            <button
-              onClick={handleResetZoom}
-              className="inline-flex items-center gap-1 px-2 py-0.5 bg-white hover:bg-gray-50 border border-gray-300 text-gray-700 text-[10px] font-medium rounded-md transition"
-              title="Reset Zoom"
-            >
-              <RotateCcw className="h-3 w-3" />
-            </button>
-          )}
+      {!isLandscapeMobile && (
+        <div className="flex items-center justify-between p-3 md:p-4 bg-white border-b border-gray-200">
+          <h2 className="text-base md:text-lg font-semibold text-gray-900">Financial Overview</h2>
+          <button
+            onClick={onClose}
+            className="p-2 hover:bg-gray-100 rounded-lg transition text-gray-700"
+            aria-label="Close full screen"
+          >
+            <X className="h-5 w-5 md:h-6 md:w-6" />
+          </button>
         </div>
-        <button
-          onClick={onClose}
-          className={`hover:bg-gray-100 rounded-lg transition text-gray-700 ${
-            isLandscapeMobile ? 'p-1' : 'p-2'
-          }`}
-          aria-label="Close full screen"
-        >
-          <X className={isLandscapeMobile ? 'h-4 w-4' : 'h-5 w-5 md:h-6 md:w-6'} />
-        </button>
-      </div>
+      )}
 
-      <div className={`flex-1 overflow-hidden bg-gray-50 ${
-        isLandscapeMobile ? 'p-1' : 'p-2 md:p-4'
+      <div className={`flex-1 overflow-hidden bg-gray-50 relative ${
+        isLandscapeMobile ? 'p-0' : 'p-2 md:p-4'
       }`}>
         <div className="h-full flex flex-col">
           {isPortrait && (
@@ -526,26 +465,91 @@ export default function FullScreenChartModal({
           )}
 
           {isLandscapeMobile && (
-            <div className="absolute bottom-1 left-1/2 transform -translate-x-1/2 z-10 pointer-events-none">
-              <div className="bg-white/95 backdrop-blur-sm rounded-full px-3 py-1 shadow-lg border border-gray-200">
-                <div className="flex items-center gap-2">
-                  <div className="flex gap-1">
-                    <div className="w-2 h-2 rounded-full bg-green-500"></div>
-                    <span className="text-[9px] text-gray-700 font-medium">Income</span>
-                  </div>
-                  <div className="w-px h-3 bg-gray-300"></div>
-                  <div className="flex gap-1">
-                    <div className="w-2 h-2 rounded-full bg-red-500"></div>
-                    <span className="text-[9px] text-gray-700 font-medium">Expenses</span>
-                  </div>
-                  <div className="w-px h-3 bg-gray-300"></div>
-                  <div className="flex gap-1">
-                    <div className="w-2 h-2 rounded-full border-2 border-blue-500 bg-white"></div>
-                    <span className="text-[9px] text-gray-700 font-medium">Balance</span>
+            <>
+              <button
+                onClick={onClose}
+                className="absolute top-1 right-1 z-20 p-1.5 bg-white/90 hover:bg-white backdrop-blur-sm rounded-full shadow-lg border border-gray-200 transition text-gray-700"
+                aria-label="Close full screen"
+              >
+                <X className="h-4 w-4" />
+              </button>
+
+              <div className="absolute top-1 left-1 z-20 flex items-center gap-1.5">
+                <div className="flex rounded-md border border-gray-300 overflow-hidden bg-white/90 backdrop-blur-sm shadow-lg">
+                  <button
+                    onClick={() => onTimeRangeChange('3M')}
+                    className={`px-2.5 py-1 text-[10px] font-medium transition ${
+                      timeRange === '3M'
+                        ? 'bg-primary-600 text-white'
+                        : 'text-gray-700 hover:bg-gray-50'
+                    }`}
+                  >
+                    3M
+                  </button>
+                  <button
+                    onClick={() => onTimeRangeChange('6M')}
+                    className={`px-2.5 py-1 text-[10px] font-medium border-l border-gray-300 transition ${
+                      timeRange === '6M'
+                        ? 'bg-primary-600 text-white'
+                        : 'text-gray-700 hover:bg-gray-50'
+                    }`}
+                  >
+                    6M
+                  </button>
+                  <button
+                    onClick={() => onTimeRangeChange('1Y')}
+                    className={`px-2.5 py-1 text-[10px] font-medium border-l border-gray-300 transition ${
+                      timeRange === '1Y'
+                        ? 'bg-primary-600 text-white'
+                        : 'text-gray-700 hover:bg-gray-50'
+                    }`}
+                  >
+                    1Y
+                  </button>
+                  <button
+                    onClick={() => onTimeRangeChange('All')}
+                    className={`px-2.5 py-1 text-[10px] font-medium border-l border-gray-300 transition ${
+                      timeRange === 'All'
+                        ? 'bg-primary-600 text-white'
+                        : 'text-gray-700 hover:bg-gray-50'
+                    }`}
+                  >
+                    All
+                  </button>
+                </div>
+
+                {isZoomed && (
+                  <button
+                    onClick={handleResetZoom}
+                    className="inline-flex items-center gap-1 px-2 py-1 bg-white/90 hover:bg-white backdrop-blur-sm border border-gray-300 text-gray-700 text-[10px] font-medium rounded-md shadow-lg transition"
+                    title="Reset Zoom"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+
+              <div className="absolute bottom-1.5 left-1/2 transform -translate-x-1/2 z-10 pointer-events-none">
+                <div className="bg-white/95 backdrop-blur-sm rounded-full px-3 py-1 shadow-lg border border-gray-200">
+                  <div className="flex items-center gap-2">
+                    <div className="flex gap-1 items-center">
+                      <div className="w-2 h-2 rounded-full bg-green-500"></div>
+                      <span className="text-[9px] text-gray-700 font-medium">Income</span>
+                    </div>
+                    <div className="w-px h-3 bg-gray-300"></div>
+                    <div className="flex gap-1 items-center">
+                      <div className="w-2 h-2 rounded-full bg-red-500"></div>
+                      <span className="text-[9px] text-gray-700 font-medium">Expenses</span>
+                    </div>
+                    <div className="w-px h-3 bg-gray-300"></div>
+                    <div className="flex gap-1 items-center">
+                      <div className="w-2 h-2 rounded-full border-2 border-blue-500 bg-white"></div>
+                      <span className="text-[9px] text-gray-700 font-medium">Balance</span>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
+            </>
           )}
         </div>
       </div>
