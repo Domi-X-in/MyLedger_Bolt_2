@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Database } from '../../lib/database.types';
-import { ArrowUpCircle, ArrowDownCircle, Filter, Download, Upload, Plus, Trash2, CreditCard as EditIcon, LayoutList, BookOpen, MoreVertical } from 'lucide-react';
+import { ArrowUpCircle, ArrowDownCircle, Filter, Download, Upload, Plus, Trash2, CreditCard as EditIcon, LayoutList, BookOpen, MoreVertical, Clock } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 import DoubleEntryView from './DoubleEntryView';
@@ -11,6 +11,7 @@ import TransactionCard from './TransactionCard';
 import ActionMenu from './ActionMenu';
 import FilterModal from './FilterModal';
 import MonthlyBalanceChart from './MonthlyBalanceChart';
+import AuditHistoryModal from './AuditHistoryModal';
 
 type Transaction = Database['public']['Tables']['transactions']['Row'] & {
   category: Database['public']['Tables']['transaction_categories']['Row'] | null;
@@ -39,6 +40,7 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
   const [isActionMenuOpen, setIsActionMenuOpen] = useState(false);
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const [auditHistoryTransaction, setAuditHistoryTransaction] = useState<Transaction | null>(null);
   const [importFileInputRef] = useState<React.RefObject<HTMLInputElement>>({
     current: null,
   });
@@ -180,6 +182,14 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
             setEditingTransaction(null);
             fetchTransactions();
           }}
+        />
+      )}
+
+      {auditHistoryTransaction && (
+        <AuditHistoryModal
+          transactionId={auditHistoryTransaction.id}
+          transactionDescription={auditHistoryTransaction.description}
+          onClose={() => setAuditHistoryTransaction(null)}
         />
       )}
 
@@ -415,6 +425,9 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                   <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Balance
                   </th>
+                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    History
+                  </th>
                   <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Actions
                   </th>
@@ -464,6 +477,15 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                             maximumFractionDigits: 2,
                           })}
                         </span>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-center">
+                        <button
+                          onClick={() => setAuditHistoryTransaction(transaction)}
+                          className="inline-flex items-center px-3 py-1 border border-gray-300 text-gray-700 bg-white rounded hover:bg-gray-50 transition"
+                          title="View transaction history"
+                        >
+                          <Clock className="h-4 w-4" />
+                        </button>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-right">
                         <div className="flex items-center justify-end gap-2">
