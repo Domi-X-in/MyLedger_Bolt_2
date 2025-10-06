@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Database } from '../../lib/database.types';
 import { ArrowUpCircle, ArrowDownCircle, Filter, Download, Upload, Plus, Trash2, CreditCard as EditIcon, LayoutList, BookOpen, MoreVertical, Clock } from 'lucide-react';
@@ -39,7 +39,8 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
   const [ledgers, setLedgers] = useState<Ledger[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'income' | 'expense'>('all');
-  const [selectedLedger, setSelectedLedger] = useState<string>('all');
+  const [selectedLedger, setSelectedLedger] = useState<string>(initialLedgerId || 'all');
+  const hasAppliedInitialLedger = useRef(false);
   const [viewMode, setViewMode] = useState<'single' | 'double'>('single');
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
   const [showNewForm, setShowNewForm] = useState(initialShowNew);
@@ -66,12 +67,14 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
       initialLedgerId,
       ledgersCount: ledgers.length,
       currentSelectedLedger: selectedLedger,
-      willUpdate: !!(initialLedgerId && ledgers.length > 0)
+      hasAppliedInitialLedger: hasAppliedInitialLedger.current,
+      willUpdate: !!(initialLedgerId && ledgers.length > 0 && !hasAppliedInitialLedger.current)
     });
 
-    if (initialLedgerId && ledgers.length > 0) {
+    if (initialLedgerId && ledgers.length > 0 && !hasAppliedInitialLedger.current) {
       console.log('[TransactionList] Setting selected ledger to:', initialLedgerId);
       setSelectedLedger(initialLedgerId);
+      hasAppliedInitialLedger.current = true;
     }
   }, [initialLedgerId, ledgers]);
 
