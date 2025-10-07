@@ -277,10 +277,7 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
                     },
                   ]);
 
-                  await supabase.rpc('update_ledger_balance', {
-                    p_ledger_id: transaction.ledger_id,
-                    p_amount: transaction.amount,
-                  });
+                  // Balance updates are now handled automatically by database trigger
                 }
               }
 

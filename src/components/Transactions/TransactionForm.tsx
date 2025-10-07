@@ -113,50 +113,7 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
             }
           ]);
 
-        if (oldLedgerId !== formData.ledger_id) {
-          const { data: oldBalance } = await supabase
-            .from('ledger_balances')
-            .select('balance')
-            .eq('ledger_id', oldLedgerId)
-            .maybeSingle();
-
-          await supabase
-            .from('ledger_balances')
-            .update({ balance: (Number(oldBalance?.balance) || 0) - oldAmount })
-            .eq('ledger_id', oldLedgerId);
-
-          const { data: newBalance } = await supabase
-            .from('ledger_balances')
-            .select('balance')
-            .eq('ledger_id', formData.ledger_id)
-            .maybeSingle();
-
-          await supabase
-            .from('ledger_balances')
-            .upsert({
-              ledger_id: formData.ledger_id,
-              balance: (Number(newBalance?.balance) || 0) + finalAmount,
-              last_transaction_date: formData.transaction_date,
-            }, {
-              onConflict: 'ledger_id'
-            });
-        } else if (oldAmount !== finalAmount) {
-          const { data: currentBalance } = await supabase
-            .from('ledger_balances')
-            .select('balance')
-            .eq('ledger_id', formData.ledger_id)
-            .maybeSingle();
-
-          const adjustedBalance = (Number(currentBalance?.balance) || 0) - oldAmount + finalAmount;
-
-          await supabase
-            .from('ledger_balances')
-            .update({
-              balance: adjustedBalance,
-              last_transaction_date: formData.transaction_date,
-            })
-            .eq('ledger_id', formData.ledger_id);
-        }
+        // Balance updates are now handled automatically by database trigger
 
         toast.success('Transaction updated successfully');
       } else {
@@ -201,23 +158,7 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
 
           if (entryError) throw entryError;
 
-          const { data: currentBalance } = await supabase
-            .from('ledger_balances')
-            .select('balance')
-            .eq('ledger_id', formData.ledger_id)
-            .maybeSingle();
-
-          const newBalance = (Number(currentBalance?.balance) || 0) + finalAmount;
-
-          await supabase
-            .from('ledger_balances')
-            .upsert({
-              ledger_id: formData.ledger_id,
-              balance: newBalance,
-              last_transaction_date: formData.transaction_date,
-            }, {
-              onConflict: 'ledger_id'
-            });
+          // Balance updates are now handled automatically by database trigger
         }
 
         toast.success('Transaction created successfully');
