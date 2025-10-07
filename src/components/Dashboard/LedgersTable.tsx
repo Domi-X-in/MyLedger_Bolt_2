@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase';
 import { Database } from '../../lib/database.types';
 import { Wallet, Users, Plus, DollarSign, HandCoins } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth';
 
 type Ledger = Database['public']['Tables']['ledgers']['Row'];
 
@@ -12,12 +13,15 @@ interface LedgerWithBalance extends Ledger {
 }
 
 export default function LedgersTable() {
+  const { profile } = useAuth();
   const [ledgers, setLedgers] = useState<LedgerWithBalance[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchLedgers();
-  }, []);
+    if (profile) {
+      fetchLedgers();
+    }
+  }, [profile]);
 
   const fetchLedgers = async () => {
     try {
@@ -25,6 +29,8 @@ export default function LedgersTable() {
 
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
+
+      const isAdmin = profile?.is_admin || false;
 
       // Fetch all ledger balances the user can access
       const { data: balances, error: balancesError } = await supabase
@@ -39,41 +45,58 @@ export default function LedgersTable() {
         balanceMap.set(b.ledger_id, Number(b.balance));
       });
 
-      // Fetch owned ledgers
-      const { data: ownedLedgers, error: ownedError } = await supabase
-        .from('ledgers')
-        .select('*')
-        .eq('is_archived', false)
-        .eq('owner_id', user.id);
+      if (isAdmin) {
+        // Admins can see all ledgers
+        const { data: allLedgers, error: allLedgersError } = await supabase
+          .from('ledgers')
+          .select('*')
+          .eq('is_archived', false);
 
-      if (ownedError) throw ownedError;
+        if (allLedgersError) throw allLedgersError;
 
-      // Fetch shared ledgers
-      const { data: sharedPermissions, error: sharedError } = await supabase
-        .from('ledger_permissions')
-        .select('ledger:ledger_id(*)')
-        .eq('user_id', user.id);
-
-      if (sharedError) throw sharedError;
-
-      const ownedLedgersWithBalance: LedgerWithBalance[] = (ownedLedgers || []).map((ledger: any) => ({
-        ...ledger,
-        balance: balanceMap.get(ledger.id) || 0,
-        is_owner: true,
-      }));
-
-      const sharedLedgersWithBalance: LedgerWithBalance[] = (sharedPermissions || [])
-        .filter((item: any) => item.ledger && !item.ledger.is_archived)
-        .map((item: any) => ({
-          ...item.ledger,
-          balance: balanceMap.get(item.ledger.id) || 0,
-          is_owner: false,
+        const ledgersWithBalance: LedgerWithBalance[] = (allLedgers || []).map((ledger: any) => ({
+          ...ledger,
+          balance: balanceMap.get(ledger.id) || 0,
+          is_owner: ledger.owner_id === user.id,
         }));
 
-      const allLedgers = [...ownedLedgersWithBalance, ...sharedLedgersWithBalance];
-      allLedgers.sort((a, b) => a.name.localeCompare(b.name));
+        ledgersWithBalance.sort((a, b) => a.name.localeCompare(b.name));
+        setLedgers(ledgersWithBalance);
+      } else {
+        // Non-admins see only owned and shared ledgers
+        const { data: ownedLedgers, error: ownedError } = await supabase
+          .from('ledgers')
+          .select('*')
+          .eq('is_archived', false)
+          .eq('owner_id', user.id);
 
-      setLedgers(allLedgers);
+        if (ownedError) throw ownedError;
+
+        const { data: sharedPermissions, error: sharedError } = await supabase
+          .from('ledger_permissions')
+          .select('ledger:ledger_id(*)')
+          .eq('user_id', user.id);
+
+        if (sharedError) throw sharedError;
+
+        const ownedLedgersWithBalance: LedgerWithBalance[] = (ownedLedgers || []).map((ledger: any) => ({
+          ...ledger,
+          balance: balanceMap.get(ledger.id) || 0,
+          is_owner: true,
+        }));
+
+        const sharedLedgersWithBalance: LedgerWithBalance[] = (sharedPermissions || [])
+          .filter((item: any) => item.ledger && !item.ledger.is_archived)
+          .map((item: any) => ({
+            ...item.ledger,
+            balance: balanceMap.get(item.ledger.id) || 0,
+            is_owner: false,
+          }));
+
+        const allLedgers = [...ownedLedgersWithBalance, ...sharedLedgersWithBalance];
+        allLedgers.sort((a, b) => a.name.localeCompare(b.name));
+        setLedgers(allLedgers);
+      }
     } catch (error) {
       console.error('Error fetching ledgers:', error);
     } finally {
