@@ -202,10 +202,9 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
         startingBalance = previousTransactions.reduce((sum, t) => sum + Number(t.amount), 0);
       }
 
-      let runningBalance = startingBalance;
-      const transactionsWithBalance = (data || []).map((transaction: any) => {
-        runningBalance += transaction.amount;
-        return { ...transaction, runningBalance };
+      const transactionsWithBalance = (data || []).map((transaction: any, index: number) => {
+        const balanceUpToThis = startingBalance + (data as any[]).slice(0, index + 1).reduce((sum, t) => sum + Number(t.amount), 0);
+        return { ...transaction, runningBalance: balanceUpToThis };
       });
 
       setTransactions(transactionsWithBalance.reverse());
