@@ -45,25 +45,20 @@ export default function Dashboard() {
 
       const totalBalance = balances?.reduce((sum, b) => sum + Number(b.balance), 0) || 0;
 
-      // Fetch transactions with their types to calculate income and expenses
+      // Fetch transactions to calculate income and expenses based on amount
       const { data: transactions } = await supabase
         .from('transactions')
-        .select(`
-          amount,
-          transaction_types!inner (
-            balance_effect
-          )
-        `);
+        .select('amount');
 
       let totalIncome = 0;
       let totalExpenses = 0;
 
       transactions?.forEach((t) => {
-        const effect = (t.transaction_types as any)?.balance_effect;
-        if (effect === 'add') {
-          totalIncome += Number(t.amount);
-        } else if (effect === 'subtract') {
-          totalExpenses += Number(t.amount);
+        const amount = Number(t.amount);
+        if (amount > 0) {
+          totalIncome += amount;
+        } else if (amount < 0) {
+          totalExpenses += Math.abs(amount);
         }
       });
 
