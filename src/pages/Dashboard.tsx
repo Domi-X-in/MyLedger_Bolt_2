@@ -45,12 +45,34 @@ export default function Dashboard() {
 
       const totalBalance = balances?.reduce((sum, b) => sum + Number(b.balance), 0) || 0;
 
+      // Fetch transactions with their types to calculate income and expenses
+      const { data: transactions } = await supabase
+        .from('transactions')
+        .select(`
+          amount,
+          transaction_types!inner (
+            balance_effect
+          )
+        `);
+
+      let totalIncome = 0;
+      let totalExpenses = 0;
+
+      transactions?.forEach((t) => {
+        const effect = (t.transaction_types as any)?.balance_effect;
+        if (effect === 'add') {
+          totalIncome += Number(t.amount);
+        } else if (effect === 'subtract') {
+          totalExpenses += Number(t.amount);
+        }
+      });
+
       setStats({
-        totalIncome: 0,
-        totalExpenses: 0,
+        totalIncome,
+        totalExpenses,
         netWorth: totalBalance,
         ledgersCount: ledgers?.length || 0,
-        transactionsCount: 0,
+        transactionsCount: transactions?.length || 0,
       });
     } catch (error) {
       console.error('Error fetching dashboard data:', error);
