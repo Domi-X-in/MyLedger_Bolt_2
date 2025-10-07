@@ -179,7 +179,7 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
 
       if (error) throw error;
 
-      // Get ALL transactions up to and including the last one on current page
+      // Get ALL transactions up to and including the first (newest) one on current page
       // to calculate proper running balance
       let allTransactionsQuery = supabase
         .from('transactions')
@@ -188,9 +188,9 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
         .order('created_at', { ascending: true });
 
       if (data && data.length > 0) {
-        const lastTransaction = data[data.length - 1]; // Last in display = oldest chronologically
+        const firstTransaction = data[0]; // First in display = newest chronologically
         allTransactionsQuery = allTransactionsQuery
-          .or(`transaction_date.lt.${lastTransaction.transaction_date},and(transaction_date.eq.${lastTransaction.transaction_date},created_at.lte.${lastTransaction.created_at})`);
+          .or(`transaction_date.lt.${firstTransaction.transaction_date},and(transaction_date.eq.${firstTransaction.transaction_date},created_at.lte.${firstTransaction.created_at})`);
       }
 
       if (filter === 'income') {
