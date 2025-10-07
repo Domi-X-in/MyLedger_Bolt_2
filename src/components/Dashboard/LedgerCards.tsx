@@ -3,7 +3,6 @@ import { supabase } from '../../lib/supabase';
 import { Database } from '../../lib/database.types';
 import { Wallet, Users, Plus, DollarSign, HandCoins } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { useAuth } from '../../hooks/useAuth';
 
 type Ledger = Database['public']['Tables']['ledgers']['Row'];
 
@@ -13,15 +12,12 @@ interface LedgerWithBalance extends Ledger {
 }
 
 export default function LedgerCards() {
-  const { profile } = useAuth();
   const [ledgers, setLedgers] = useState<LedgerWithBalance[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (profile) {
-      fetchLedgers();
-    }
-  }, [profile]);
+    fetchLedgers();
+  }, []);
 
   const fetchLedgers = async () => {
     try {
@@ -30,7 +26,14 @@ export default function LedgerCards() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
-      const isAdmin = profile?.is_admin || false;
+      // Check if user is admin
+      const { data: userProfile } = await supabase
+        .from('users')
+        .select('is_admin')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      const isAdmin = userProfile?.is_admin || false;
 
       const { data: balances, error: balancesError } = await supabase
         .from('ledger_balances')
@@ -44,7 +47,7 @@ export default function LedgerCards() {
       });
 
       if (isAdmin) {
-        // Admins can see all ledgers
+        // Admin: fetch all ledgers
         const { data: allLedgers, error: allLedgersError } = await supabase
           .from('ledgers')
           .select('*')
@@ -61,7 +64,7 @@ export default function LedgerCards() {
         ledgersWithBalance.sort((a, b) => a.name.localeCompare(b.name));
         setLedgers(ledgersWithBalance);
       } else {
-        // Non-admins see only owned and shared ledgers
+        // Non-admin: fetch owned and shared ledgers
         const { data: ownedLedgers, error: ownedError } = await supabase
           .from('ledgers')
           .select('*')
