@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Database } from '../../lib/database.types';
-import { ArrowUpCircle, ArrowDownCircle, Filter, Download, Upload, Plus, Trash2, CreditCard as EditIcon, LayoutList, BookOpen, MoreVertical, Clock } from 'lucide-react';
+import { ArrowUpCircle, ArrowDownCircle, Filter, Plus, Trash2, CreditCard as EditIcon, LayoutList, BookOpen, MoreVertical, Clock, ChevronLeft, ChevronRight } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 import DoubleEntryView from './DoubleEntryView';
@@ -42,9 +42,12 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [auditHistoryTransaction, setAuditHistoryTransaction] = useState<Transaction | null>(null);
-  const [importFileInputRef] = useState<React.RefObject<HTMLInputElement>>({
-    current: null,
-  });
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+  const [totalIncome, setTotalIncome] = useState(0);
+  const [totalExpenses, setTotalExpenses] = useState(0);
+  const itemsPerPage = 50;
 
   useEffect(() => {
     fetchLedgers();
@@ -70,8 +73,13 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
   }, [initialLedgerId, isMobile, ledgers, selectedLedger]);
 
   useEffect(() => {
-    fetchTransactions();
+    setCurrentPage(1);
   }, [filter, selectedLedger]);
+
+  useEffect(() => {
+    fetchTransactions();
+    fetchTotals();
+  }, [filter, selectedLedger, currentPage]);
 
   const fetchLedgers = async () => {
     try {
@@ -88,9 +96,64 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
     }
   };
 
+  const fetchTotals = async () => {
+    try {
+      let countQuery = supabase
+        .from('transactions')
+        .select('*', { count: 'exact', head: true });
+
+      let incomeQuery = supabase
+        .from('transactions')
+        .select('amount');
+
+      let expenseQuery = supabase
+        .from('transactions')
+        .select('amount');
+
+      if (filter === 'income') {
+        countQuery = countQuery.gt('amount', 0);
+        incomeQuery = incomeQuery.gt('amount', 0);
+      } else if (filter === 'expense') {
+        countQuery = countQuery.lt('amount', 0);
+        expenseQuery = expenseQuery.lt('amount', 0);
+      } else {
+        incomeQuery = incomeQuery.gt('amount', 0);
+        expenseQuery = expenseQuery.lt('amount', 0);
+      }
+
+      if (selectedLedger !== 'all') {
+        countQuery = countQuery.eq('ledger_id', selectedLedger);
+        incomeQuery = incomeQuery.eq('ledger_id', selectedLedger);
+        expenseQuery = expenseQuery.eq('ledger_id', selectedLedger);
+      }
+
+      const [countResult, incomeResult, expenseResult] = await Promise.all([
+        countQuery,
+        incomeQuery,
+        expenseQuery
+      ]) as [any, any, any];
+
+      if (countResult.error) throw countResult.error;
+
+      setTotalCount(countResult.count || 0);
+
+      const incomeTotal = (incomeResult.data || []).reduce((sum, t) => sum + Number(t.amount), 0);
+      const expenseTotal = (expenseResult.data || []).reduce((sum, t) => sum + Number(t.amount), 0);
+
+      setTotalIncome(incomeTotal);
+      setTotalExpenses(expenseTotal);
+    } catch (error: any) {
+      console.error('Failed to fetch totals:', error);
+    }
+  };
+
   const fetchTransactions = async () => {
     try {
-      let query = supabase
+      setLoading(true);
+
+      const offset = (currentPage - 1) * itemsPerPage;
+
+      let dataQuery = supabase
         .from('transactions')
         .select(`
           *,
@@ -99,24 +162,48 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
           ledger:ledger_id(name, id)
         `)
         .order('transaction_date', { ascending: true })
-        .limit(50);
+        .order('created_at', { ascending: true })
+        .range(offset, offset + itemsPerPage - 1);
 
       if (filter === 'income') {
-        query = query.gt('amount', 0);
+        dataQuery = dataQuery.gt('amount', 0);
       } else if (filter === 'expense') {
-        query = query.lt('amount', 0);
+        dataQuery = dataQuery.lt('amount', 0);
       }
 
       if (selectedLedger !== 'all') {
-        query = query.eq('ledger_id', selectedLedger);
+        dataQuery = dataQuery.eq('ledger_id', selectedLedger);
       }
 
-      const { data, error } = await query;
+      const { data, error } = await dataQuery;
 
       if (error) throw error;
 
-      let runningBalance = 0;
-      const transactionsWithBalance = (data || []).map((transaction) => {
+      let startingBalanceQuery = supabase
+        .from('transactions')
+        .select('amount')
+        .order('transaction_date', { ascending: true })
+        .order('created_at', { ascending: true });
+
+      if (data && data.length > 0) {
+        const firstTransaction = data[0];
+        startingBalanceQuery = startingBalanceQuery
+          .or(`transaction_date.lt.${firstTransaction.transaction_date},and(transaction_date.eq.${firstTransaction.transaction_date},created_at.lt.${firstTransaction.created_at})`);
+      }
+
+      if (selectedLedger !== 'all') {
+        startingBalanceQuery = startingBalanceQuery.eq('ledger_id', selectedLedger);
+      }
+
+      const { data: previousTransactions } = await startingBalanceQuery as { data: any[] | null };
+
+      let startingBalance = 0;
+      if (previousTransactions && previousTransactions.length > 0) {
+        startingBalance = previousTransactions.reduce((sum, t) => sum + Number(t.amount), 0);
+      }
+
+      let runningBalance = startingBalance;
+      const transactionsWithBalance = (data || []).map((transaction: any) => {
         runningBalance += transaction.amount;
         return { ...transaction, runningBalance };
       });
@@ -145,6 +232,7 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
 
       toast.success('Transaction deleted successfully');
       fetchTransactions();
+      fetchTotals();
     } catch (error: any) {
       toast.error(error.message || 'Failed to delete transaction');
       console.error(error);
@@ -176,6 +264,7 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
           onSuccess={() => {
             setShowNewForm(false);
             fetchTransactions();
+            fetchTotals();
           }}
         />
       )}
@@ -187,6 +276,7 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
           onSuccess={() => {
             setEditingTransaction(null);
             fetchTransactions();
+            fetchTotals();
           }}
         />
       )}
@@ -210,6 +300,40 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
       />
 
       <div className="space-y-4">
+        {(filter === 'all' || totalCount > 0) && (
+          <div className="bg-white rounded-lg shadow p-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center gap-4">
+                {filter !== 'expense' && (
+                  <div className="flex items-center gap-2">
+                    <ArrowUpCircle className="h-5 w-5 text-income-600" />
+                    <div>
+                      <p className="text-xs text-gray-500">Total Income</p>
+                      <p className="text-lg font-bold text-income-600">
+                        ${totalIncome.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </p>
+                    </div>
+                  </div>
+                )}
+                {filter !== 'income' && (
+                  <div className="flex items-center gap-2">
+                    <ArrowDownCircle className="h-5 w-5 text-expense-600" />
+                    <div>
+                      <p className="text-xs text-gray-500">Total Expenses</p>
+                      <p className="text-lg font-bold text-expense-600">
+                        ${totalExpenses.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+              <div className="text-sm text-gray-600">
+                Showing {totalCount === 0 ? 0 : ((currentPage - 1) * itemsPerPage) + 1}-{Math.min(currentPage * itemsPerPage, totalCount)} of {totalCount} transactions
+              </div>
+            </div>
+          </div>
+        )}
+
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1">
@@ -272,7 +396,10 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
 
               <div className="hidden md:flex">
                 <ImportExportButtons
-                  onImportSuccess={fetchTransactions}
+                  onImportSuccess={() => {
+                    fetchTransactions();
+                    fetchTotals();
+                  }}
                   selectedLedgerId={selectedLedger !== 'all' ? selectedLedger : undefined}
                 />
               </div>
@@ -441,9 +568,6 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                       </td>
                       <td className="px-6 py-4 text-sm text-gray-900">
                         <div className="font-medium">{transaction.description}</div>
-                        {transaction.notes && (
-                          <div className="text-gray-500 text-xs mt-1">{transaction.notes}</div>
-                        )}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                         <span className="font-medium">{transaction.ledger?.name || '-'}</span>
@@ -508,6 +632,57 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
               </table>
             </div>
           </div>
+
+          {totalCount > itemsPerPage && (
+            <div className="bg-white rounded-lg shadow p-4">
+              <div className="flex items-center justify-between">
+                <button
+                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                  className="inline-flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  Previous
+                </button>
+
+                <div className="flex items-center gap-2">
+                  {Array.from({ length: Math.ceil(totalCount / itemsPerPage) }, (_, i) => i + 1)
+                    .filter(page => {
+                      const totalPages = Math.ceil(totalCount / itemsPerPage);
+                      return page === 1 ||
+                             page === totalPages ||
+                             (page >= currentPage - 1 && page <= currentPage + 1);
+                    })
+                    .map((page, index, array) => (
+                      <div key={page} className="flex items-center">
+                        {index > 0 && array[index - 1] !== page - 1 && (
+                          <span className="px-2 text-gray-400">...</span>
+                        )}
+                        <button
+                          onClick={() => setCurrentPage(page)}
+                          className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
+                            currentPage === page
+                              ? 'bg-primary-600 text-white'
+                              : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
+                          }`}
+                        >
+                          {page}
+                        </button>
+                      </div>
+                    ))}
+                </div>
+
+                <button
+                  onClick={() => setCurrentPage(p => Math.min(Math.ceil(totalCount / itemsPerPage), p + 1))}
+                  disabled={currentPage >= Math.ceil(totalCount / itemsPerPage)}
+                  className="inline-flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition"
+                >
+                  Next
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          )}
         </>
       )}
     </>

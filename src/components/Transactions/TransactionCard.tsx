@@ -12,7 +12,7 @@ interface Transaction {
   ledger?: {
     id: string;
     name: string;
-  };
+  } | null;
   category?: {
     id: string;
     name: string;
