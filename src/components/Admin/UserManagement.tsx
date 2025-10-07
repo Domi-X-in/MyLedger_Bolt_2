@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Database } from '../../lib/database.types';
-import { Users, Shield, Ban } from 'lucide-react';
+import { Users, Shield } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 
@@ -33,18 +33,16 @@ export default function UserManagement() {
     }
   };
 
-  const toggleRole = async (userId: string, currentRole: string) => {
+  const toggleRole = async (userId: string, isCurrentlyAdmin: boolean) => {
     try {
-      const newRole = currentRole === 'admin' ? 'user' : 'admin';
-
       const { error } = await supabase
         .from('users')
-        .update({ role: newRole })
+        .update({ is_admin: !isCurrentlyAdmin })
         .eq('id', userId);
 
       if (error) throw error;
 
-      toast.success(`User role updated to ${newRole}`);
+      toast.success(`User role updated to ${!isCurrentlyAdmin ? 'admin' : 'user'}`);
       fetchUsers();
     } catch (error: any) {
       toast.error(error.message || 'Failed to update user role');
@@ -52,22 +50,6 @@ export default function UserManagement() {
     }
   };
 
-  const toggleActiveStatus = async (userId: string, currentStatus: boolean) => {
-    try {
-      const { error } = await supabase
-        .from('users')
-        .update({ is_active: !currentStatus })
-        .eq('id', userId);
-
-      if (error) throw error;
-
-      toast.success(`User ${!currentStatus ? 'activated' : 'deactivated'}`);
-      fetchUsers();
-    } catch (error: any) {
-      toast.error(error.message || 'Failed to update user status');
-      console.error(error);
-    }
-  };
 
   if (loading) {
     return (
@@ -97,9 +79,6 @@ export default function UserManagement() {
                 Role
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Status
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Created
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -116,49 +95,25 @@ export default function UserManagement() {
                 <td className="px-6 py-4 whitespace-nowrap">
                   <span
                     className={`px-2 py-1 rounded-full text-xs font-semibold ${
-                      user.role === 'admin'
-                        ? 'bg-purple-100 text-purple-800'
+                      user.is_admin
+                        ? 'bg-blue-100 text-blue-800'
                         : 'bg-gray-100 text-gray-800'
                     }`}
                   >
-                    {user.role}
-                  </span>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <span
-                    className={`px-2 py-1 rounded-full text-xs font-semibold ${
-                      user.is_active
-                        ? 'bg-green-100 text-green-800'
-                        : 'bg-red-100 text-red-800'
-                    }`}
-                  >
-                    {user.is_active ? 'Active' : 'Inactive'}
+                    {user.is_admin ? 'Admin' : 'User'}
                   </span>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                   {format(new Date(user.created_at), 'MMM dd, yyyy')}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm">
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => toggleRole(user.id, user.role)}
-                      className="inline-flex items-center px-3 py-1 border border-gray-300 text-gray-700 bg-white rounded hover:bg-gray-50 transition"
-                      title={`Change to ${user.role === 'admin' ? 'user' : 'admin'}`}
-                    >
-                      <Shield className="h-4 w-4" />
-                    </button>
-                    <button
-                      onClick={() => toggleActiveStatus(user.id, user.is_active)}
-                      className={`inline-flex items-center px-3 py-1 border rounded transition ${
-                        user.is_active
-                          ? 'border-red-300 text-red-700 bg-white hover:bg-red-50'
-                          : 'border-green-300 text-green-700 bg-white hover:bg-green-50'
-                      }`}
-                      title={user.is_active ? 'Deactivate' : 'Activate'}
-                    >
-                      <Ban className="h-4 w-4" />
-                    </button>
-                  </div>
+                  <button
+                    onClick={() => toggleRole(user.id, user.is_admin)}
+                    className="inline-flex items-center gap-2 px-4 py-2 border border-gray-300 text-gray-700 bg-white rounded hover:bg-gray-50 transition"
+                  >
+                    <Shield className="h-4 w-4" />
+                    Change to {user.is_admin ? 'User' : 'Admin'}
+                  </button>
                 </td>
               </tr>
             ))}
