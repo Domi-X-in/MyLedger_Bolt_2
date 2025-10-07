@@ -191,6 +191,12 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
           .or(`transaction_date.lt.${firstTransaction.transaction_date},and(transaction_date.eq.${firstTransaction.transaction_date},created_at.lt.${firstTransaction.created_at})`);
       }
 
+      if (filter === 'income') {
+        startingBalanceQuery = startingBalanceQuery.gt('amount', 0);
+      } else if (filter === 'expense') {
+        startingBalanceQuery = startingBalanceQuery.lt('amount', 0);
+      }
+
       if (selectedLedger !== 'all') {
         startingBalanceQuery = startingBalanceQuery.eq('ledger_id', selectedLedger);
       }
