@@ -161,8 +161,8 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
           transaction_type:transaction_types(*),
           ledger:ledger_id(name, id)
         `)
-        .order('transaction_date', { ascending: true })
-        .order('created_at', { ascending: true })
+        .order('transaction_date', { ascending: false })
+        .order('created_at', { ascending: false })
         .range(offset, offset + itemsPerPage - 1);
 
       if (filter === 'income') {
@@ -179,42 +179,50 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
 
       if (error) throw error;
 
-      let startingBalanceQuery = supabase
+      // Get ALL transactions up to and including the last one on current page
+      // to calculate proper running balance
+      let allTransactionsQuery = supabase
         .from('transactions')
-        .select('amount')
+        .select('amount, transaction_date, created_at, id')
         .order('transaction_date', { ascending: true })
         .order('created_at', { ascending: true });
 
       if (data && data.length > 0) {
-        const firstTransaction = data[0];
-        startingBalanceQuery = startingBalanceQuery
-          .or(`transaction_date.lt.${firstTransaction.transaction_date},and(transaction_date.eq.${firstTransaction.transaction_date},created_at.lt.${firstTransaction.created_at})`);
+        const lastTransaction = data[data.length - 1]; // Last in display = oldest chronologically
+        allTransactionsQuery = allTransactionsQuery
+          .or(`transaction_date.lt.${lastTransaction.transaction_date},and(transaction_date.eq.${lastTransaction.transaction_date},created_at.lte.${lastTransaction.created_at})`);
       }
 
       if (filter === 'income') {
-        startingBalanceQuery = startingBalanceQuery.gt('amount', 0);
+        allTransactionsQuery = allTransactionsQuery.gt('amount', 0);
       } else if (filter === 'expense') {
-        startingBalanceQuery = startingBalanceQuery.lt('amount', 0);
+        allTransactionsQuery = allTransactionsQuery.lt('amount', 0);
       }
 
       if (selectedLedger !== 'all') {
-        startingBalanceQuery = startingBalanceQuery.eq('ledger_id', selectedLedger);
+        allTransactionsQuery = allTransactionsQuery.eq('ledger_id', selectedLedger);
       }
 
-      const { data: previousTransactions } = await startingBalanceQuery as { data: any[] | null };
+      const { data: allTransactionsUpToPage } = await allTransactionsQuery as { data: any[] | null };
 
-      let startingBalance = 0;
-      if (previousTransactions && previousTransactions.length > 0) {
-        startingBalance = previousTransactions.reduce((sum, t) => sum + Number(t.amount), 0);
+      // Build a map of transaction ID to running balance
+      const balanceMap = new Map<string, number>();
+      let runningBalance = 0;
+
+      if (allTransactionsUpToPage && allTransactionsUpToPage.length > 0) {
+        allTransactionsUpToPage.forEach((t) => {
+          runningBalance += Number(t.amount);
+          balanceMap.set(t.id, runningBalance);
+        });
       }
 
-      let runningBalance = startingBalance;
-      const transactionsWithBalance = (data || []).map((transaction: any) => {
-        runningBalance += Number(transaction.amount);
-        return { ...transaction, runningBalance };
-      });
+      // Add balance to transactions
+      const transactionsWithBalance = (data || []).map((transaction: any) => ({
+        ...transaction,
+        runningBalance: balanceMap.get(transaction.id) || 0
+      }));
 
-      setTransactions(transactionsWithBalance.reverse());
+      setTransactions(transactionsWithBalance);
     } catch (error: any) {
       toast.error('Failed to load transactions');
       console.error(error);
