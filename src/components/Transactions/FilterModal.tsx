@@ -11,6 +11,7 @@ interface FilterModalProps {
   onLedgerChange: (ledgerId: string) => void;
   filter: 'all' | 'income' | 'expense';
   onFilterChange: (filter: 'all' | 'income' | 'expense') => void;
+  isMobile?: boolean;
 }
 
 export default function FilterModal({
@@ -21,12 +22,15 @@ export default function FilterModal({
   onLedgerChange,
   filter,
   onFilterChange,
+  isMobile = false,
 }: FilterModalProps) {
   if (!isOpen) return null;
 
   const handleLedgerChange = (ledgerId: string) => {
     onLedgerChange(ledgerId);
-    onClose();
+    if (isMobile) {
+      onClose();
+    }
   };
 
   const handleApply = () => {
@@ -95,16 +99,18 @@ export default function FilterModal({
               Ledger Account
             </label>
             <div className="space-y-2">
-              <button
-                onClick={() => handleLedgerChange('all')}
-                className={`w-full text-left px-4 py-3 rounded-lg transition ${
-                  selectedLedger === 'all'
-                    ? 'bg-primary-50 border-2 border-primary-600 text-primary-900 font-medium'
-                    : 'bg-gray-50 border-2 border-transparent text-gray-700 hover:bg-gray-100'
-                }`}
-              >
-                All Ledgers
-              </button>
+              {!isMobile && (
+                <button
+                  onClick={() => handleLedgerChange('all')}
+                  className={`w-full text-left px-4 py-3 rounded-lg transition ${
+                    selectedLedger === 'all'
+                      ? 'bg-primary-50 border-2 border-primary-600 text-primary-900 font-medium'
+                      : 'bg-gray-50 border-2 border-transparent text-gray-700 hover:bg-gray-100'
+                  }`}
+                >
+                  All Ledgers
+                </button>
+              )}
               {ledgers.map((ledger) => (
                 <button
                   key={ledger.id}
@@ -122,14 +128,16 @@ export default function FilterModal({
           </div>
         </div>
 
-        <div className="p-4 border-t border-gray-200 bg-gray-50">
-          <button
-            onClick={handleApply}
-            className="w-full px-4 py-3 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg transition"
-          >
-            Apply Filters
-          </button>
-        </div>
+        {!isMobile && (
+          <div className="p-4 border-t border-gray-200 bg-gray-50">
+            <button
+              onClick={handleApply}
+              className="w-full px-4 py-3 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg transition"
+            >
+              Apply Filters
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

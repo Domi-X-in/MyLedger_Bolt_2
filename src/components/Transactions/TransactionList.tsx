@@ -311,6 +311,7 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
         onLedgerChange={setSelectedLedger}
         filter={filter}
         onFilterChange={setFilter}
+        isMobile={isMobile}
       />
 
       <div className="space-y-4">
