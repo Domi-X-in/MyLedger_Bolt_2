@@ -540,6 +540,7 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                 onEdit={() => setEditingTransaction(transaction)}
                 onDelete={() => handleDelete(transaction.id)}
                 onViewHistory={() => setAuditHistoryTransaction(transaction)}
+                showBalance={selectedLedger !== 'all'}
               />
             ))}
           </div>
@@ -615,12 +616,16 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-right">
-                        <span className="font-semibold text-gray-900">
-                          ${(transaction.runningBalance || 0).toLocaleString('en-US', {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}
-                        </span>
+                        {selectedLedger === 'all' ? (
+                          <span className="text-xs text-gray-400 italic">—</span>
+                        ) : (
+                          <span className="font-semibold text-gray-900">
+                            {(transaction.runningBalance || 0).toLocaleString('en-US', {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })}
+                          </span>
+                        )}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-right">
                         <div className="flex items-center justify-end gap-2">

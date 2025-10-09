@@ -25,9 +25,10 @@ interface TransactionCardProps {
   onEdit: () => void;
   onDelete: () => void;
   onViewHistory: () => void;
+  showBalance?: boolean;
 }
 
-export default function TransactionCard({ transaction, onEdit, onDelete, onViewHistory }: TransactionCardProps) {
+export default function TransactionCard({ transaction, onEdit, onDelete, onViewHistory, showBalance = true }: TransactionCardProps) {
   const isIncome = transaction.amount > 0;
 
   return (
@@ -87,13 +88,17 @@ export default function TransactionCard({ transaction, onEdit, onDelete, onViewH
             <BookOpen className="h-3 w-3 flex-shrink-0" />
             <span className="truncate">{transaction.ledger?.name || '-'}</span>
           </div>
-          <span className="font-medium text-gray-700 flex-shrink-0">
-            Bal: $
-            {(transaction.runningBalance || 0).toLocaleString('en-US', {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
-            })}
-          </span>
+          {showBalance ? (
+            <span className="font-medium text-gray-700 flex-shrink-0">
+              Bal:
+              {(transaction.runningBalance || 0).toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })}
+            </span>
+          ) : (
+            <span className="text-xs text-gray-400 italic flex-shrink-0">—</span>
+          )}
         </div>
       </div>
     </SwipeableCard>
