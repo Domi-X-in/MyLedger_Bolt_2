@@ -16,7 +16,7 @@ import AuditHistoryModal from './AuditHistoryModal';
 type Transaction = Database['public']['Tables']['transactions']['Row'] & {
   category: Database['public']['Tables']['transaction_categories']['Row'] | null;
   transaction_type: Database['public']['Tables']['transaction_types']['Row'] | null;
-  ledger: { name: string; id: string } | null;
+  ledger: { name: string; id: string; currency_code: string } | null;
   runningBalance?: number;
 };
 
@@ -159,7 +159,7 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
           *,
           category:transaction_categories(*),
           transaction_type:transaction_types(*),
-          ledger:ledger_id(name, id)
+          ledger:ledger_id(name, id, currency_code)
         `)
         .order('transaction_date', { ascending: false })
         .order('created_at', { ascending: false })
@@ -561,6 +561,9 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Category
                   </th>
+                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Currency
+                  </th>
                   <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Amount
                   </th>
@@ -589,6 +592,11 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                         {transaction.category?.name || '-'}
                       </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-center">
+                        <span className="inline-flex items-center px-2 py-1 rounded-md bg-gray-100 text-gray-700 text-xs font-medium">
+                          {transaction.ledger?.currency_code || 'USD'}
+                        </span>
+                      </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-right">
                         <div className="flex items-center justify-end">
                           {isIncome ? (
@@ -599,7 +607,7 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                           <span className={`font-semibold ${
                             isIncome ? 'text-income-600' : 'text-expense-600'
                           }`}>
-                            ${Math.abs(transaction.amount).toLocaleString('en-US', {
+                            {Math.abs(transaction.amount).toLocaleString('en-US', {
                               minimumFractionDigits: 2,
                               maximumFractionDigits: 2,
                             })}

@@ -12,6 +12,7 @@ interface Transaction {
   ledger?: {
     id: string;
     name: string;
+    currency_code: string;
   } | null;
   category?: {
     id: string;
@@ -47,21 +48,26 @@ export default function TransactionCard({ transaction, onEdit, onDelete, onViewH
               </span>
             )}
           </div>
-          <div className="flex items-center gap-1 flex-shrink-0">
-            {isIncome ? (
-              <ArrowUpCircle className="h-4 w-4 text-income-600" />
-            ) : (
-              <ArrowDownCircle className="h-4 w-4 text-expense-600" />
-            )}
-            <span
-              className={`text-base font-bold ${
-                isIncome ? 'text-income-600' : 'text-expense-600'
-              }`}
-            >
-              ${Math.abs(transaction.amount).toLocaleString('en-US', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })}
+          <div className="flex flex-col items-end gap-0.5 flex-shrink-0">
+            <div className="flex items-center gap-1">
+              {isIncome ? (
+                <ArrowUpCircle className="h-4 w-4 text-income-600" />
+              ) : (
+                <ArrowDownCircle className="h-4 w-4 text-expense-600" />
+              )}
+              <span
+                className={`text-base font-bold ${
+                  isIncome ? 'text-income-600' : 'text-expense-600'
+                }`}
+              >
+                {Math.abs(transaction.amount).toLocaleString('en-US', {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
+              </span>
+            </div>
+            <span className="text-xs text-gray-500 font-medium">
+              {transaction.ledger?.currency_code || 'USD'}
             </span>
           </div>
         </div>
