@@ -76,7 +76,7 @@ export interface Database {
           name: string
           description: string | null
           owner_id: string
-          currency: string
+          currency_code: string
           initial_balance: number
           is_archived: boolean
           created_at: string
@@ -87,7 +87,7 @@ export interface Database {
           name: string
           description?: string | null
           owner_id: string
-          currency?: string
+          currency_code?: string
           initial_balance?: number
           is_archived?: boolean
           created_at?: string
@@ -98,11 +98,60 @@ export interface Database {
           name?: string
           description?: string | null
           owner_id?: string
-          currency?: string
+          currency_code?: string
           initial_balance?: number
           is_archived?: boolean
           created_at?: string
           updated_at?: string
+        }
+      }
+      currencies: {
+        Row: {
+          code: string
+          name: string
+          symbol: string
+          created_at: string
+        }
+        Insert: {
+          code: string
+          name: string
+          symbol: string
+          created_at?: string
+        }
+        Update: {
+          code?: string
+          name?: string
+          symbol?: string
+          created_at?: string
+        }
+      }
+      exchange_rates: {
+        Row: {
+          id: string
+          from_currency: string
+          to_currency: string
+          rate: number
+          effective_date: string
+          created_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          from_currency: string
+          to_currency: string
+          rate: number
+          effective_date?: string
+          created_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          from_currency?: string
+          to_currency?: string
+          rate?: number
+          effective_date?: string
+          created_by?: string | null
+          created_at?: string
         }
       }
       ledger_permissions: {
@@ -197,6 +246,7 @@ export interface Database {
           id: string
           ledger_id: string
           amount: number
+          amount_usd: number | null
           description: string
           transaction_date: string
           category_id: string | null
@@ -209,6 +259,7 @@ export interface Database {
           id?: string
           ledger_id: string
           amount: number
+          amount_usd?: number | null
           description: string
           transaction_date?: string
           category_id?: string | null
@@ -221,6 +272,7 @@ export interface Database {
           id?: string
           ledger_id?: string
           amount?: number
+          amount_usd?: number | null
           description?: string
           transaction_date?: string
           category_id?: string | null

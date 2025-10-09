@@ -1,6 +1,7 @@
 import MainLayout from '../components/Layout/MainLayout';
 import SystemStats from '../components/Admin/SystemStats';
 import UserManagement from '../components/Admin/UserManagement';
+import ExchangeRateManagement from '../components/Admin/ExchangeRateManagement';
 
 export default function Admin() {
   return (
@@ -14,6 +15,8 @@ export default function Admin() {
         <SystemStats />
 
         <UserManagement />
+
+        <ExchangeRateManagement />
       </div>
     </MainLayout>
   );

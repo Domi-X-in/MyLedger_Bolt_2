@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 
 type Ledger = Database['public']['Tables']['ledgers']['Row'];
 type LedgerInsert = Database['public']['Tables']['ledgers']['Insert'];
+type Currency = Database['public']['Tables']['currencies']['Row'];
 
 interface LedgerFormProps {
   ledger?: Ledger;
@@ -20,22 +21,41 @@ export default function LedgerForm({ ledger, onClose, onSuccess }: LedgerFormPro
     name: '',
     description: '',
     ledger_type: 'cash',
+    currency_code: 'USD',
     initial_balance: '0.00',
     is_shared: false,
   });
   const [loading, setLoading] = useState(false);
+  const [currencies, setCurrencies] = useState<Currency[]>([]);
 
   useEffect(() => {
+    fetchCurrencies();
+
     if (ledger) {
       setFormData({
         name: ledger.name,
         description: ledger.description || '',
         ledger_type: ledger.ledger_type,
+        currency_code: ledger.currency_code,
         initial_balance: '0.00',
         is_shared: ledger.is_shared,
       });
     }
   }, [ledger]);
+
+  const fetchCurrencies = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('currencies')
+        .select('*')
+        .order('code');
+
+      if (error) throw error;
+      setCurrencies(data || []);
+    } catch (error: any) {
+      console.error('Failed to load currencies:', error);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,6 +69,7 @@ export default function LedgerForm({ ledger, onClose, onSuccess }: LedgerFormPro
             name: formData.name,
             description: formData.description || null,
             ledger_type: formData.ledger_type,
+            currency_code: formData.currency_code,
             is_shared: formData.is_shared,
           })
           .eq('id', ledger.id);
@@ -65,6 +86,7 @@ export default function LedgerForm({ ledger, onClose, onSuccess }: LedgerFormPro
             name: formData.name,
             description: formData.description || null,
             ledger_type: formData.ledger_type,
+            currency_code: formData.currency_code,
             owner_id: user.id,
             is_shared: formData.is_shared,
           })
@@ -146,6 +168,28 @@ export default function LedgerForm({ ledger, onClose, onSuccess }: LedgerFormPro
                 </option>
               ))}
             </select>
+          </div>
+
+          <div>
+            <label htmlFor="currency_code" className="block text-sm font-medium text-gray-700 mb-2">
+              Currency *
+            </label>
+            <select
+              id="currency_code"
+              value={formData.currency_code}
+              onChange={(e) => setFormData({ ...formData, currency_code: e.target.value })}
+              required
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+            >
+              {currencies.map((currency) => (
+                <option key={currency.code} value={currency.code}>
+                  {currency.code} - {currency.name} ({currency.symbol})
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-xs text-gray-500">
+              All transactions will be recorded in this currency
+            </p>
           </div>
 
           <div>

@@ -35,10 +35,20 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
   const [transactionTypes, setTransactionTypes] = useState<TransactionType[]>([]);
   const [ledgers, setLedgers] = useState<Ledger[]>([]);
   const [loading, setLoading] = useState(false);
+  const [selectedLedgerCurrency, setSelectedLedgerCurrency] = useState<{ code: string; symbol: string } | null>(null);
 
   useEffect(() => {
     fetchData();
   }, []);
+
+  useEffect(() => {
+    if (formData.ledger_id && ledgers.length > 0) {
+      const ledger = ledgers.find(l => l.id === formData.ledger_id);
+      if (ledger) {
+        fetchCurrencyInfo(ledger.currency_code);
+      }
+    }
+  }, [formData.ledger_id, ledgers]);
 
   const fetchData = async () => {
     try {
@@ -54,6 +64,21 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
     } catch (error: any) {
       toast.error('Failed to load form data');
       console.error(error);
+    }
+  };
+
+  const fetchCurrencyInfo = async (currencyCode: string) => {
+    try {
+      const { data, error } = await supabase
+        .from('currencies')
+        .select('code, symbol')
+        .eq('code', currencyCode)
+        .maybeSingle();
+
+      if (error) throw error;
+      setSelectedLedgerCurrency(data);
+    } catch (error: any) {
+      console.error('Failed to load currency info:', error);
     }
   };
 
@@ -242,17 +267,31 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
             <div>
               <label htmlFor="amount" className="block text-sm font-medium text-gray-700 mb-2">
                 Amount *
+                {selectedLedgerCurrency && (
+                  <span className="ml-2 text-xs text-gray-500">
+                    ({selectedLedgerCurrency.code})
+                  </span>
+                )}
               </label>
-              <input
-                id="amount"
-                type="number"
-                step="0.01"
-                value={formData.amount}
-                onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-                required
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                placeholder="0.00"
-              />
+              <div className="relative">
+                {selectedLedgerCurrency && (
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">
+                    {selectedLedgerCurrency.symbol}
+                  </span>
+                )}
+                <input
+                  id="amount"
+                  type="number"
+                  step="0.01"
+                  value={formData.amount}
+                  onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
+                  required
+                  className={`w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent ${
+                    selectedLedgerCurrency ? 'pl-8' : ''
+                  }`}
+                  placeholder="0.00"
+                />
+              </div>
             </div>
 
             <div>
@@ -284,7 +323,7 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
               <option value="">Select a ledger</option>
               {ledgers.map((ledger) => (
                 <option key={ledger.id} value={ledger.id}>
-                  {ledger.name}
+                  {ledger.name} ({ledger.currency_code})
                 </option>
               ))}
             </select>
