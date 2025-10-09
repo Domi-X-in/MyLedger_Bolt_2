@@ -36,36 +36,49 @@ export default function Dashboard() {
     try {
       const { data: ledgers } = await supabase
         .from('ledgers')
-        .select('id')
+        .select('id, currency_code, initial_balance')
         .eq('is_archived', false);
 
       const { data: balances } = await supabase
         .from('ledger_balances')
-        .select('balance');
+        .select('balance, ledger_id');
 
-      const totalBalance = balances?.reduce((sum, b) => sum + Number(b.balance), 0) || 0;
+      // Calculate total balance in USD by converting each ledger's balance
+      let totalBalanceUSD = 0;
+      for (const balance of balances || []) {
+        const ledger = ledgers?.find(l => l.id === balance.ledger_id);
+        if (ledger) {
+          const { data: rateData } = await supabase.rpc('get_exchange_rate', {
+            from_curr: ledger.currency_code,
+            to_curr: 'USD',
+            as_of_date: new Date().toISOString()
+          });
+          const rate = rateData || 1.0;
+          totalBalanceUSD += Number(balance.balance) * rate;
+        }
+      }
 
-      // Fetch transactions to calculate income and expenses based on amount
+      // Fetch transactions and use amount_usd for accurate multi-currency calculations
       const { data: transactions } = await supabase
         .from('transactions')
-        .select('amount');
+        .select('amount_usd');
 
       let totalIncome = 0;
       let totalExpenses = 0;
 
       transactions?.forEach((t) => {
-        const amount = Number(t.amount);
-        if (amount > 0) {
-          totalIncome += amount;
-        } else if (amount < 0) {
-          totalExpenses += Math.abs(amount);
+        const amountUSD = Number(t.amount_usd || 0);
+        if (amountUSD > 0) {
+          totalIncome += amountUSD;
+        } else if (amountUSD < 0) {
+          totalExpenses += Math.abs(amountUSD);
         }
       });
 
       setStats({
         totalIncome,
         totalExpenses,
-        netWorth: totalBalance,
+        netWorth: totalBalanceUSD,
         ledgersCount: ledgers?.length || 0,
         transactionsCount: transactions?.length || 0,
       });
@@ -104,7 +117,7 @@ export default function Dashboard() {
                 <DollarSign className="h-4 w-4 md:h-6 md:w-6 text-primary-600" />
               </div>
               <div className="mt-2 md:mt-0 md:ml-4 text-center md:text-left">
-                <p className="text-xs md:text-sm font-medium text-gray-600">Net Worth</p>
+                <p className="text-xs md:text-sm font-medium text-gray-600">Net Worth (USD)</p>
                 <p className="text-sm md:text-2xl font-bold text-gray-900">
                   ${stats.netWorth.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </p>
@@ -118,7 +131,7 @@ export default function Dashboard() {
                 <TrendingUp className="h-4 w-4 md:h-6 md:w-6 text-income-600" />
               </div>
               <div className="mt-2 md:mt-0 md:ml-4 text-center md:text-left">
-                <p className="text-xs md:text-sm font-medium text-gray-600">Total Income</p>
+                <p className="text-xs md:text-sm font-medium text-gray-600">Total Income (USD)</p>
                 <p className="text-sm md:text-2xl font-bold text-income-600">
                   ${stats.totalIncome.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </p>
@@ -132,7 +145,7 @@ export default function Dashboard() {
                 <TrendingDown className="h-4 w-4 md:h-6 md:w-6 text-expense-600" />
               </div>
               <div className="mt-2 md:mt-0 md:ml-4 text-center md:text-left">
-                <p className="text-xs md:text-sm font-medium text-gray-600">Total Expenses</p>
+                <p className="text-xs md:text-sm font-medium text-gray-600">Total Expenses (USD)</p>
                 <p className="text-sm md:text-2xl font-bold text-expense-600">
                   ${stats.totalExpenses.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </p>

@@ -13,6 +13,7 @@ ChartJS.register(ArcElement, Tooltip, Legend);
 interface LedgerBalance {
   name: string;
   balance: number;
+  currency: string;
 }
 
 export default function LedgerBalancesChart() {
@@ -31,16 +32,29 @@ export default function LedgerBalancesChart() {
         .from('ledger_balances')
         .select(`
           balance,
-          ledger:ledger_id(name)
+          ledger:ledger_id(name, currency_code)
         `);
 
       if (balances) {
-        const formatted = balances
-          .filter((b) => b.balance > 0 && b.ledger && b.ledger.name)
-          .map((b: any) => ({
-            name: b.ledger.name,
-            balance: Number(b.balance),
-          }));
+        const formatted: LedgerBalance[] = [];
+
+        for (const b of balances) {
+          if (b.balance > 0 && b.ledger && b.ledger.name) {
+            const { data: rateData } = await supabase.rpc('get_exchange_rate', {
+              from_curr: (b.ledger as any).currency_code,
+              to_curr: 'USD',
+              as_of_date: new Date().toISOString()
+            });
+            const rate = rateData || 1.0;
+            const balanceUSD = Number(b.balance) * rate;
+
+            formatted.push({
+              name: (b.ledger as any).name,
+              balance: balanceUSD,
+              currency: (b.ledger as any).currency_code,
+            });
+          }
+        }
 
         setData(formatted);
       }
@@ -120,7 +134,7 @@ export default function LedgerBalancesChart() {
 
   return (
     <div className="bg-white rounded-lg shadow p-6">
-      <h2 className="text-lg font-semibold text-gray-900 mb-4">Ledger Balances</h2>
+      <h2 className="text-lg font-semibold text-gray-900 mb-4">Ledger Balances (USD)</h2>
       <div className="h-64">
         <Doughnut data={chartData} options={options} />
       </div>
