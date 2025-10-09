@@ -261,37 +261,37 @@ export default function LedgersTable() {
                     </Link>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right">
-                    <div className="flex flex-col items-end">
-                      <span
-                        className={`text-sm font-semibold ${
-                          isPositive ? 'text-income-600' : 'text-expense-600'
-                        }`}
-                      >
-                        {currencySymbol}{Math.abs(balance).toLocaleString('en-US', {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })}
-                      </span>
-                      <span className="text-xs text-gray-500 font-medium">
-                        {currencyCode}
-                      </span>
-                    </div>
+                    {isUSD ? (
+                      <span className="text-xs text-gray-500">—</span>
+                    ) : (
+                      <div className="flex flex-col items-end">
+                        <span
+                          className={`text-sm font-semibold ${
+                            isPositive ? 'text-income-600' : 'text-expense-600'
+                          }`}
+                        >
+                          {currencySymbol}{Math.abs(balance).toLocaleString('en-US', {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })}
+                        </span>
+                        <span className="text-xs text-gray-500 font-medium">
+                          {currencyCode}
+                        </span>
+                      </div>
+                    )}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right">
-                    {isUSD ? (
-                      <span className="text-xs text-gray-400 italic">Same as local</span>
-                    ) : (
-                      <span
-                        className={`text-sm font-semibold ${
-                          isPositiveUsd ? 'text-income-600' : 'text-expense-600'
-                        }`}
-                      >
-                        ${Math.abs(balanceUsd).toLocaleString('en-US', {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })}
-                      </span>
-                    )}
+                    <span
+                      className={`text-sm font-semibold ${
+                        isPositiveUsd ? 'text-income-600' : 'text-expense-600'
+                      }`}
+                    >
+                      ${Math.abs(balanceUsd).toLocaleString('en-US', {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}
+                    </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-center">
                     {ledger.is_owner ? (
