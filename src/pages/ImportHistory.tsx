@@ -18,11 +18,11 @@ interface EmailImport {
   transactions?: {
     id: string;
     amount: number;
-    currency: string;
     description: string;
-    date: string;
+    transaction_date: string;
     ledgers: {
       name: string;
+      currency_code: string;
     };
   };
 }
@@ -50,10 +50,9 @@ export default function ImportHistory() {
           transactions:transaction_id (
             id,
             amount,
-            currency,
             description,
-            date,
-            ledgers (name)
+            transaction_date,
+            ledgers (name, currency_code)
           )
         `)
         .eq('user_id', user!.id)
@@ -204,7 +203,7 @@ export default function ImportHistory() {
                       <div className="space-y-1 mb-3">
                         <p className="text-gray-900">
                           <span className="font-medium">
-                            {importRecord.transactions.currency}{' '}
+                            {importRecord.transactions.ledgers.currency_code}{' '}
                             {importRecord.transactions.amount.toFixed(2)}
                           </span>{' '}
                           - {importRecord.transactions.description}
@@ -213,7 +212,7 @@ export default function ImportHistory() {
                           Ledger: {importRecord.transactions.ledgers.name}
                         </p>
                         <p className="text-sm text-gray-600">
-                          Date: {format(new Date(importRecord.transactions.date), 'MMM dd, yyyy')}
+                          Date: {format(new Date(importRecord.transactions.transaction_date), 'MMM dd, yyyy')}
                         </p>
                       </div>
                     ) : (
