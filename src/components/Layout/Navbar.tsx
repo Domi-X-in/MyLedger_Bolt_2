@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
-import { Wallet, LayoutDashboard, BookOpen, CreditCard, DollarSign, Settings, LogOut, Menu, X } from 'lucide-react';
+import { Wallet, LayoutDashboard, BookOpen, CreditCard, DollarSign, Settings, LogOut, Menu, X, Mail } from 'lucide-react';
 import { useState } from 'react';
 
 interface NavbarProps {
@@ -18,6 +18,7 @@ export default function Navbar({ pageTitle, pageSubtitle }: NavbarProps = {}) {
     { name: 'Ledgers', to: '/ledgers', icon: BookOpen },
     { name: 'Transactions', to: '/transactions', icon: CreditCard },
     { name: 'Loans', to: '/loans', icon: DollarSign },
+    { name: 'Imports', to: '/import-history', icon: Mail },
   ];
 
   if (profile?.is_admin) {

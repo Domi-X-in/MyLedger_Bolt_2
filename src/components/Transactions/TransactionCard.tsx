@@ -1,5 +1,5 @@
 import { format } from 'date-fns';
-import { ArrowUpCircle, ArrowDownCircle, BookOpen } from 'lucide-react';
+import { ArrowUpCircle, ArrowDownCircle, BookOpen, Mail } from 'lucide-react';
 import SwipeableCard from './SwipeableCard';
 
 interface Transaction {
@@ -30,6 +30,7 @@ interface TransactionCardProps {
 
 export default function TransactionCard({ transaction, onEdit, onDelete, onViewHistory, showBalance = true }: TransactionCardProps) {
   const isIncome = transaction.amount > 0;
+  const isEmailImported = transaction.notes?.includes('Auto-imported from') || transaction.notes?.includes('Make.com');
 
   return (
     <SwipeableCard onEdit={onEdit} onDelete={onDelete} onViewHistory={onViewHistory}>
@@ -43,6 +44,12 @@ export default function TransactionCard({ transaction, onEdit, onDelete, onViewH
             <span className="text-xs text-gray-500 whitespace-nowrap">
               {format(new Date(transaction.transaction_date), 'MMM dd')}
             </span>
+            {isEmailImported && (
+              <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full flex items-center gap-1">
+                <Mail className="h-3 w-3" />
+                Email
+              </span>
+            )}
             {transaction.category && (
               <span className="text-xs bg-gray-100 text-gray-700 px-2 py-0.5 rounded-full truncate">
                 {transaction.category.name}

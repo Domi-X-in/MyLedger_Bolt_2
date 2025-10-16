@@ -9,6 +9,7 @@ import Ledgers from './pages/Ledgers';
 import Transactions from './pages/Transactions';
 import Loans from './pages/Loans';
 import Admin from './pages/Admin';
+import ImportHistory from './pages/ImportHistory';
 
 function App() {
   return (
@@ -86,6 +87,15 @@ function App() {
             element={
               <ProtectedRoute requireAdmin>
                 <Admin />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/import-history"
+            element={
+              <ProtectedRoute>
+                <ImportHistory />
               </ProtectedRoute>
             }
           />
