@@ -340,8 +340,7 @@ Deno.serve(async (req: Request) => {
       .select("id, created_at")
       .eq("ledger_id", ledgerId)
       .eq("amount", amount)
-      .eq("currency", currency)
-      .eq("date", dateString)
+      .eq("transaction_date", dateString)
       .ilike("description", `%${emailData.transaction_description}%`)
       .gte("created_at", new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString())
       .maybeSingle();
@@ -381,11 +380,9 @@ Deno.serve(async (req: Request) => {
         ledger_id: ledgerId,
         type_id: typeId,
         amount,
-        currency,
         amount_usd: amountUsd,
         description: emailData.transaction_description,
-        date: dateString,
-        notes,
+        transaction_date: dateString,
         created_by: userId,
       })
       .select(
@@ -393,13 +390,11 @@ Deno.serve(async (req: Request) => {
         id,
         ledger_id,
         amount,
-        currency,
         amount_usd,
         description,
-        date,
-        notes,
+        transaction_date,
         created_at,
-        ledgers!inner(name),
+        ledgers!inner(name, currency_code),
         transaction_types(name)
       `
       )
@@ -456,10 +451,10 @@ Deno.serve(async (req: Request) => {
           ledger_id: newTransaction.ledger_id,
           ledger_name: newTransaction.ledgers.name,
           amount: newTransaction.amount,
-          currency: newTransaction.currency,
+          currency: newTransaction.ledgers.currency_code,
           amount_usd: newTransaction.amount_usd,
           description: newTransaction.description,
-          date: newTransaction.date,
+          date: newTransaction.transaction_date,
           type_name: newTransaction.transaction_types?.name || typeName,
           created_at: newTransaction.created_at,
         },
