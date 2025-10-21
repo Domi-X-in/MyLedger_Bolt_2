@@ -17,6 +17,8 @@ const CURRENCY_DEFAULTS: Record<string, { name: string; symbol: string }> = {
   CAD: { name: "Canadian Dollar", symbol: "C$" },
   CHF: { name: "Swiss Franc", symbol: "CHF" },
   CNY: { name: "Chinese Yuan", symbol: "¥" },
+  SAR: { name: "Saudi Riyal", symbol: "﷼" },
+  AED: { name: "UAE Dirham", symbol: "د.إ" },
 };
 
 const FALLBACK_RATES: Record<string, number> = {
@@ -28,6 +30,8 @@ const FALLBACK_RATES: Record<string, number> = {
   CAD: 1.36,
   CHF: 0.88,
   CNY: 7.24,
+  SAR: 3.75,
+  AED: 3.67,
 };
 
 const INCOME_KEYWORDS = ["refund", "credit", "return", "reversal", "cashback", "payment received"];
