@@ -7,6 +7,7 @@ interface Transaction {
   transaction_date: string;
   description: string;
   amount: number;
+  currency_code: string;
   notes?: string;
   runningBalance?: number;
   ledger?: {
@@ -75,7 +76,7 @@ export default function TransactionCard({ transaction, onEdit, onDelete, onViewH
               </span>
             </div>
             <span className="text-xs text-gray-500 font-medium">
-              {transaction.ledger?.currency_code || 'USD'}
+              {transaction.currency_code || 'USD'}
             </span>
           </div>
         </div>

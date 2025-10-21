@@ -142,6 +142,9 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
 
         toast.success('Transaction updated successfully');
       } else {
+        const selectedLedger = ledgers.find(l => l.id === formData.ledger_id);
+        const currencyCode = selectedLedger?.currency_code || 'USD';
+
         const { data: newTransaction, error: transactionError} = await supabase
           .from('transactions')
           .insert({
@@ -151,6 +154,7 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
             category_id: formData.category_id || null,
             type_id: formData.transaction_type_id || null,
             ledger_id: formData.ledger_id,
+            currency_code: currencyCode,
             created_by: user.id,
           })
           .select()

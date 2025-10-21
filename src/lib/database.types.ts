@@ -247,6 +247,7 @@ export interface Database {
           ledger_id: string
           amount: number
           amount_usd: number | null
+          currency_code: string
           description: string
           transaction_date: string
           category_id: string | null
@@ -260,6 +261,7 @@ export interface Database {
           ledger_id: string
           amount: number
           amount_usd?: number | null
+          currency_code: string
           description: string
           transaction_date?: string
           category_id?: string | null
@@ -273,6 +275,7 @@ export interface Database {
           ledger_id?: string
           amount?: number
           amount_usd?: number | null
+          currency_code?: string
           description?: string
           transaction_date?: string
           category_id?: string | null
