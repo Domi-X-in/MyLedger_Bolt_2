@@ -3,6 +3,7 @@ import SystemStats from '../components/Admin/SystemStats';
 import UserManagement from '../components/Admin/UserManagement';
 import CurrencyManagement from '../components/Admin/CurrencyManagement';
 import ExchangeRateManagement from '../components/Admin/ExchangeRateManagement';
+import CategoryManagement from '../components/Admin/CategoryManagement';
 
 export default function Admin() {
   return (
@@ -16,6 +17,8 @@ export default function Admin() {
         <SystemStats />
 
         <UserManagement />
+
+        <CategoryManagement />
 
         <CurrencyManagement />
 
