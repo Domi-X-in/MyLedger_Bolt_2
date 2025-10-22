@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../hooks/useAuth';
+import MainLayout from '../components/Layout/MainLayout';
 import { Mail, CheckCircle, XCircle, AlertCircle, ExternalLink, Clock } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
@@ -118,16 +119,15 @@ export default function ImportHistory() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="mb-8">
+    <MainLayout
+      pageTitle="Email Import History"
+      pageSubtitle="Track all transactions imported from your email"
+    >
+      <div className="space-y-6">
         <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-3">
           <Mail className="h-8 w-8 text-blue-600" />
           Email Import History
         </h1>
-        <p className="mt-2 text-gray-600">
-          Track all transactions imported from your email via Make.com
-        </p>
-      </div>
 
       <div className="mb-6 flex gap-4">
         <button
@@ -331,6 +331,7 @@ export default function ImportHistory() {
           </div>
         </div>
       )}
-    </div>
+      </div>
+    </MainLayout>
   );
 }
