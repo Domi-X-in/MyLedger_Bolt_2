@@ -53,21 +53,14 @@ export default function UserManagement() {
 
   if (loading) {
     return (
-      <div className="bg-white rounded-lg shadow p-8 text-center">
+      <div className="p-8 text-center">
         <p className="text-gray-600">Loading users...</p>
       </div>
     );
   }
 
   return (
-    <div className="bg-white rounded-lg shadow overflow-hidden">
-      <div className="px-6 py-4 border-b border-gray-200">
-        <div className="flex items-center gap-2">
-          <Users className="h-5 w-5 text-gray-600" />
-          <h2 className="text-lg font-semibold text-gray-900">User Management</h2>
-        </div>
-      </div>
-
+    <div className="overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead className="bg-gray-50">

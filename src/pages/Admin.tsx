@@ -4,6 +4,8 @@ import UserManagement from '../components/Admin/UserManagement';
 import CurrencyManagement from '../components/Admin/CurrencyManagement';
 import ExchangeRateManagement from '../components/Admin/ExchangeRateManagement';
 import CategoryManagement from '../components/Admin/CategoryManagement';
+import CollapsibleSection from '../components/Admin/CollapsibleSection';
+import { Users, Tag, Coins, TrendingUp } from 'lucide-react';
 
 export default function Admin() {
   return (
@@ -16,13 +18,41 @@ export default function Admin() {
 
         <SystemStats />
 
-        <UserManagement />
+        <CollapsibleSection
+          title="User Management"
+          description="Manage user accounts and roles"
+          icon={<Users className="h-5 w-5" />}
+          defaultExpanded={false}
+        >
+          <UserManagement />
+        </CollapsibleSection>
 
-        <CategoryManagement />
+        <CollapsibleSection
+          title="Transaction Categories"
+          description="Manage categories for organizing transactions"
+          icon={<Tag className="h-5 w-5" />}
+          defaultExpanded={false}
+        >
+          <CategoryManagement />
+        </CollapsibleSection>
 
-        <CurrencyManagement />
+        <CollapsibleSection
+          title="Currency Management"
+          description="Manage supported currencies"
+          icon={<Coins className="h-5 w-5" />}
+          defaultExpanded={false}
+        >
+          <CurrencyManagement />
+        </CollapsibleSection>
 
-        <ExchangeRateManagement />
+        <CollapsibleSection
+          title="Exchange Rate Management"
+          description="Manage currency exchange rates"
+          icon={<TrendingUp className="h-5 w-5" />}
+          defaultExpanded={false}
+        >
+          <ExchangeRateManagement />
+        </CollapsibleSection>
       </div>
     </MainLayout>
   );

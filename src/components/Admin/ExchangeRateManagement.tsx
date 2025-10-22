@@ -171,14 +171,8 @@ export default function ExchangeRateManagement() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <h2 className="text-2xl font-bold text-gray-900">Exchange Rate Management</h2>
-          <p className="text-sm text-gray-600 mt-1">
-            Manage currency exchange rates for multi-currency support
-          </p>
-        </div>
+    <div className="space-y-6 p-6">
+      <div className="flex justify-end items-center">
         {!showAddForm && (
           <button
             onClick={() => setShowAddForm(true)}

@@ -240,9 +240,8 @@ export default function CategoryManagement() {
 
   if (loading) {
     return (
-      <div className="bg-white rounded-lg shadow p-6">
-        <h2 className="text-xl font-semibold mb-4">Transaction Categories</h2>
-        <div className="flex justify-center py-8">
+      <div className="p-8 text-center">
+        <div className="flex justify-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
         </div>
       </div>
@@ -250,15 +249,9 @@ export default function CategoryManagement() {
   }
 
   return (
-    <div className="bg-white rounded-lg shadow">
+    <div>
       <div className="p-6 border-b border-gray-200">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-xl font-semibold text-gray-900">Transaction Categories</h2>
-            <p className="mt-1 text-sm text-gray-600">
-              Manage categories for organizing transactions
-            </p>
-          </div>
+        <div className="flex items-center justify-end">
           <button
             onClick={handleAdd}
             className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
