@@ -596,7 +596,7 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-center">
                         <span className="inline-flex items-center px-2 py-1 rounded-md bg-gray-100 text-gray-700 text-xs font-medium">
-                          {transaction.ledger?.currency_code || 'USD'}
+                          {transaction.currency_code || 'USD'}
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-right">
