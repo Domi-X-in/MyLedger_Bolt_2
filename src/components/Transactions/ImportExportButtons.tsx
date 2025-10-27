@@ -65,7 +65,6 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
         ledger: 'Personal Checking',
         amount: '1500.00',
         currency: 'USD',
-        type: 'Income',
         category: 'Salary',
         description: 'Monthly Salary'
       },
@@ -74,7 +73,6 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
         ledger: 'Personal Checking',
         amount: '-45.50',
         currency: 'USD',
-        type: 'Expense',
         category: 'Groceries',
         description: 'Weekly Groceries'
       },
@@ -83,7 +81,6 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
         ledger: 'Business Account',
         amount: '2500.00',
         currency: 'USD',
-        type: 'Income',
         category: 'Client Payment',
         description: 'Invoice #1234'
       },
@@ -92,7 +89,6 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
         ledger: 'Personal Checking',
         amount: '-120.00',
         currency: 'USD',
-        type: 'Expense',
         category: 'Utilities',
         description: 'Electric Bill'
       },
@@ -101,7 +97,6 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
         ledger: 'Business Account',
         amount: '-300.00',
         currency: 'USD',
-        type: 'Expense',
         category: 'Office Supplies',
         description: 'Printer Paper and Ink'
       }
