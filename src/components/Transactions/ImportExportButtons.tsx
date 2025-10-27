@@ -10,10 +10,10 @@ interface Transaction {
   date: string;
   ledger: string;
   amount: string;
-  type: string;
+  currency: string;
+  type?: string;
+  category?: string;
   description: string;
-  reference?: string;
-  notes?: string;
 }
 
 interface ImportExportButtonsProps {
@@ -64,36 +64,46 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
         date: '2025-01-15',
         ledger: 'Personal Checking',
         amount: '1500.00',
+        currency: 'USD',
         type: 'Income',
+        category: 'Salary',
         description: 'Monthly Salary'
       },
       {
         date: '2025-01-16',
         ledger: 'Personal Checking',
         amount: '-45.50',
+        currency: 'USD',
         type: 'Expense',
-        description: 'Groceries'
+        category: 'Groceries',
+        description: 'Weekly Groceries'
       },
       {
         date: '2025-01-20',
         ledger: 'Business Account',
         amount: '2500.00',
+        currency: 'USD',
         type: 'Income',
-        description: 'Client Payment'
+        category: 'Client Payment',
+        description: 'Invoice #1234'
       },
       {
         date: '2025-01-22',
         ledger: 'Personal Checking',
         amount: '-120.00',
+        currency: 'USD',
         type: 'Expense',
-        description: 'Utilities'
+        category: 'Utilities',
+        description: 'Electric Bill'
       },
       {
         date: '2025-01-25',
         ledger: 'Business Account',
         amount: '-300.00',
+        currency: 'USD',
         type: 'Expense',
-        description: 'Office Supplies'
+        category: 'Office Supplies',
+        description: 'Printer Paper and Ink'
       }
     ];
 
@@ -119,7 +129,8 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
         .select(`
           *,
           ledger:ledger_id(name),
-          type:type_id(name)
+          type:type_id(name),
+          category:category_id(name)
         `)
         .order('transaction_date', { ascending: false });
 
@@ -135,10 +146,10 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
         date: t.transaction_date,
         ledger: t.ledger?.name || '',
         amount: t.amount,
+        currency: t.currency_code || 'USD',
         type: t.type?.name || '',
+        category: t.category?.name || '',
         description: t.description || '',
-        reference: t.reference_number || '',
-        notes: t.notes || '',
       }));
 
       const csv = Papa.unparse(csvData);
@@ -183,8 +194,8 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
               const rowNum = i + 2;
               setImportProgress(prev => ({ ...prev, current: i + 1 }));
 
-              if (!row.date || !row.ledger || !row.amount) {
-                errors.push(`Row ${rowNum}: Missing required fields (date, ledger, amount)`);
+              if (!row.date || !row.ledger || !row.amount || !row.currency) {
+                errors.push(`Row ${rowNum}: Missing required fields (date, ledger, amount, currency)`);
                 continue;
               }
 
@@ -199,6 +210,17 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
                 continue;
               }
 
+              const { data: currency } = await supabase
+                .from('currencies')
+                .select('code')
+                .eq('code', row.currency.toUpperCase())
+                .maybeSingle();
+
+              if (!currency) {
+                errors.push(`Row ${rowNum}: Currency "${row.currency}" not found`);
+                continue;
+              }
+
               let typeId = null;
               if (row.type) {
                 const { data: type } = await supabase
@@ -207,7 +229,33 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
                   .eq('name', row.type)
                   .maybeSingle();
 
-                typeId = type?.id || null;
+                if (!type) {
+                  errors.push(`Row ${rowNum}: Transaction type "${row.type}" not found`);
+                  continue;
+                }
+                typeId = type.id;
+              }
+
+              if (!typeId) {
+                const amount = parseFloat(row.amount);
+                const { data: defaultType } = await supabase
+                  .from('transaction_types')
+                  .select('id')
+                  .eq('name', amount >= 0 ? 'Income' : 'Expense')
+                  .maybeSingle();
+
+                typeId = defaultType?.id || null;
+              }
+
+              let categoryId = null;
+              if (row.category) {
+                const { data: category } = await supabase
+                  .from('transaction_categories')
+                  .select('id')
+                  .ilike('name', row.category)
+                  .maybeSingle();
+
+                categoryId = category?.id || null;
               }
 
               const amount = parseFloat(row.amount);
@@ -220,7 +268,9 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
                 ledger_id: ledger.id,
                 amount: amount,
                 transaction_date: row.date,
+                currency_code: currency.code,
                 type_id: typeId,
+                category_id: categoryId,
                 description: row.description || null,
                 created_by: user?.id,
               });
