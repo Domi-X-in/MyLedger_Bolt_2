@@ -12,12 +12,14 @@ import ActionMenu from './ActionMenu';
 import FilterModal from './FilterModal';
 import MonthlyBalanceChart from './MonthlyBalanceChart';
 import AuditHistoryModal from './AuditHistoryModal';
+import { batchConvertToTargetCurrency } from '../../utils/currencyConversion';
 
 type Transaction = Database['public']['Tables']['transactions']['Row'] & {
   category: Database['public']['Tables']['transaction_categories']['Row'] | null;
   transaction_type: Database['public']['Tables']['transaction_types']['Row'] | null;
   ledger: { name: string; id: string; currency_code: string } | null;
   runningBalance?: number;
+  balanceCurrency?: string;
 };
 
 type Ledger = Database['public']['Tables']['ledgers']['Row'];
@@ -31,6 +33,7 @@ interface TransactionListProps {
 export default function TransactionList({ onNew, initialLedgerId, initialShowNew = false }: TransactionListProps) {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [ledgers, setLedgers] = useState<Ledger[]>([]);
+  const [ledgerCurrency, setLedgerCurrency] = useState<string>('USD');
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'income' | 'expense'>('all');
   const [selectedLedger, setSelectedLedger] = useState<string>(initialLedgerId || 'all');
@@ -179,11 +182,26 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
 
       if (error) throw error;
 
+      // Get ledger currency if a specific ledger is selected
+      let targetCurrency = 'USD';
+      if (selectedLedger !== 'all') {
+        const { data: ledgerData } = await supabase
+          .from('ledgers')
+          .select('currency_code')
+          .eq('id', selectedLedger)
+          .maybeSingle();
+
+        if (ledgerData) {
+          targetCurrency = ledgerData.currency_code;
+          setLedgerCurrency(targetCurrency);
+        }
+      }
+
       // Get ALL transactions up to and including the first (newest) one on current page
       // to calculate proper running balance
       let allTransactionsQuery = supabase
         .from('transactions')
-        .select('amount, transaction_date, created_at, id')
+        .select('amount, amount_usd, currency_code, transaction_date, created_at, id')
         .order('transaction_date', { ascending: true })
         .order('created_at', { ascending: true });
 
@@ -210,8 +228,20 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
       let runningBalance = 0;
 
       if (allTransactionsUpToPage && allTransactionsUpToPage.length > 0) {
-        allTransactionsUpToPage.forEach((t) => {
-          runningBalance += Number(t.amount);
+        // Convert all amounts to target currency
+        const conversions = await batchConvertToTargetCurrency(
+          allTransactionsUpToPage.map(t => ({
+            amount_usd: t.amount_usd,
+            transaction_date: t.transaction_date,
+            currency_code: t.currency_code
+          })),
+          targetCurrency
+        );
+
+        // Calculate running balance using converted amounts
+        allTransactionsUpToPage.forEach((t, idx) => {
+          const convertedAmount = conversions.get(`${idx}`) || 0;
+          runningBalance += convertedAmount;
           balanceMap.set(t.id, runningBalance);
         });
       }
@@ -219,7 +249,8 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
       // Add balance to transactions
       const transactionsWithBalance = (data || []).map((transaction: any) => ({
         ...transaction,
-        runningBalance: balanceMap.get(transaction.id) || 0
+        runningBalance: balanceMap.get(transaction.id) || 0,
+        balanceCurrency: targetCurrency
       }));
 
       setTransactions(transactionsWithBalance);
@@ -620,12 +651,15 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                         {selectedLedger === 'all' ? (
                           <span className="text-xs text-gray-400 italic">—</span>
                         ) : (
-                          <span className="font-semibold text-gray-900">
-                            {(transaction.runningBalance || 0).toLocaleString('en-US', {
-                              minimumFractionDigits: 2,
-                              maximumFractionDigits: 2,
-                            })}
-                          </span>
+                          <div className="flex flex-col items-end">
+                            <span className="font-semibold text-gray-900">
+                              {(transaction.runningBalance || 0).toLocaleString('en-US', {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2,
+                              })}
+                            </span>
+                            <span className="text-xs text-gray-500">{transaction.balanceCurrency || ledgerCurrency}</span>
+                          </div>
                         )}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-right">

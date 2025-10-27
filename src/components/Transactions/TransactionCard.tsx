@@ -10,6 +10,7 @@ interface Transaction {
   currency_code: string;
   notes?: string;
   runningBalance?: number;
+  balanceCurrency?: string;
   ledger?: {
     id: string;
     name: string;
@@ -97,13 +98,17 @@ export default function TransactionCard({ transaction, onEdit, onDelete, onViewH
             <span className="truncate">{transaction.ledger?.name || '-'}</span>
           </div>
           {showBalance ? (
-            <span className="font-medium text-gray-700 flex-shrink-0">
-              Bal:
-              {(transaction.runningBalance || 0).toLocaleString('en-US', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })}
-            </span>
+            <div className="flex flex-col items-end flex-shrink-0">
+              <span className="font-medium text-gray-700">
+                Bal: {(transaction.runningBalance || 0).toLocaleString('en-US', {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
+              </span>
+              {transaction.balanceCurrency && (
+                <span className="text-xs text-gray-500">{transaction.balanceCurrency}</span>
+              )}
+            </div>
           ) : (
             <span className="text-xs text-gray-400 italic flex-shrink-0">—</span>
           )}
