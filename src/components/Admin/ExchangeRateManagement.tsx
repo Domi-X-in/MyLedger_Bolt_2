@@ -317,10 +317,10 @@ export default function ExchangeRateManagement() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="text-sm text-gray-900">
-                      1 {rate.from_currency} = ${rate.rate.toFixed(6)} USD
+                      1 {rate.from_currency} = ${rate.rate.toFixed(6)} {rate.to_currency}
                     </div>
                     <div className="text-xs text-gray-500">
-                      $1 USD = {(1 / rate.rate).toFixed(2)} {rate.from_currency}
+                      $1 {rate.to_currency} = {(1 / rate.rate).toFixed(2)} {rate.from_currency}
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
