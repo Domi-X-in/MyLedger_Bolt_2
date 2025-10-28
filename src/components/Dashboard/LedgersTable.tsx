@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase';
 import { Database } from '../../lib/database.types';
 import { Wallet, Users, Plus, DollarSign, HandCoins } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { convertCurrency } from '../../utils/currencyConverter';
 
 type Ledger = Database['public']['Tables']['ledgers']['Row'];
 
@@ -10,7 +11,6 @@ interface LedgerWithBalance extends Ledger {
   balance: number;
   is_owner: boolean;
   balance_usd?: number;
-  currency_symbol?: string;
 }
 
 export default function LedgersTable() {
@@ -50,30 +50,7 @@ export default function LedgersTable() {
         balanceMap.set(b.ledger_id, Number(b.balance));
       });
 
-      // Fetch currencies for symbol lookup
-      const { data: currencies } = await supabase
-        .from('currencies')
-        .select('code, symbol');
-
-      const currencyMap = new Map<string, string>();
-      (currencies || []).forEach((c: any) => {
-        currencyMap.set(c.code, c.symbol);
-      });
-
-      // Fetch exchange rates for conversion
-      const { data: exchangeRates } = await supabase
-        .from('exchange_rates')
-        .select('from_currency, to_currency, rate, effective_date')
-        .eq('to_currency', 'USD')
-        .order('effective_date', { ascending: false });
-
-      // Get the latest rate for each currency
-      const rateMap = new Map<string, number>();
-      (exchangeRates || []).forEach((r: any) => {
-        if (!rateMap.has(r.from_currency)) {
-          rateMap.set(r.from_currency, Number(r.rate));
-        }
-      });
+      const today = new Date().toISOString().split('T')[0];
 
       if (isAdmin) {
         // Admin: fetch all ledgers
@@ -84,20 +61,20 @@ export default function LedgersTable() {
 
         if (allLedgersError) throw allLedgersError;
 
-        const ledgersWithBalance: LedgerWithBalance[] = (allLedgers || []).map((ledger: any) => {
-          const balance = balanceMap.get(ledger.id) || 0;
-          const currencyCode = ledger.currency_code || 'USD';
-          const rate = rateMap.get(currencyCode) || 1;
-          const balanceUsd = balance * rate;
+        const ledgersWithBalance: LedgerWithBalance[] = await Promise.all(
+          (allLedgers || []).map(async (ledger: any) => {
+            const balance = balanceMap.get(ledger.id) || 0;
+            const currencyCode = ledger.currency_code || 'USD';
+            const balanceUsd = await convertCurrency(balance, currencyCode, 'USD', today);
 
-          return {
-            ...ledger,
-            balance,
-            is_owner: ledger.owner_id === user.id,
-            balance_usd: balanceUsd,
-            currency_symbol: currencyMap.get(currencyCode) || '$',
-          };
-        });
+            return {
+              ...ledger,
+              balance,
+              is_owner: ledger.owner_id === user.id,
+              balance_usd: balanceUsd,
+            };
+          })
+        );
 
         ledgersWithBalance.sort((a, b) => a.name.localeCompare(b.name));
         setLedgers(ledgersWithBalance);
@@ -118,37 +95,37 @@ export default function LedgersTable() {
 
         if (sharedError) throw sharedError;
 
-        const ownedLedgersWithBalance: LedgerWithBalance[] = (ownedLedgers || []).map((ledger: any) => {
-          const balance = balanceMap.get(ledger.id) || 0;
-          const currencyCode = ledger.currency_code || 'USD';
-          const rate = rateMap.get(currencyCode) || 1;
-          const balanceUsd = balance * rate;
-
-          return {
-            ...ledger,
-            balance,
-            is_owner: true,
-            balance_usd: balanceUsd,
-            currency_symbol: currencyMap.get(currencyCode) || '$',
-          };
-        });
-
-        const sharedLedgersWithBalance: LedgerWithBalance[] = (sharedPermissions || [])
-          .filter((item: any) => item.ledger && !item.ledger.is_archived)
-          .map((item: any) => {
-            const balance = balanceMap.get(item.ledger.id) || 0;
-            const currencyCode = item.ledger.currency_code || 'USD';
-            const rate = rateMap.get(currencyCode) || 1;
-            const balanceUsd = balance * rate;
+        const ownedLedgersWithBalance: LedgerWithBalance[] = await Promise.all(
+          (ownedLedgers || []).map(async (ledger: any) => {
+            const balance = balanceMap.get(ledger.id) || 0;
+            const currencyCode = ledger.currency_code || 'USD';
+            const balanceUsd = await convertCurrency(balance, currencyCode, 'USD', today);
 
             return {
-              ...item.ledger,
+              ...ledger,
               balance,
-              is_owner: false,
+              is_owner: true,
               balance_usd: balanceUsd,
-              currency_symbol: currencyMap.get(currencyCode) || '$',
             };
-          });
+          })
+        );
+
+        const sharedLedgersWithBalance: LedgerWithBalance[] = await Promise.all(
+          (sharedPermissions || [])
+            .filter((item: any) => item.ledger && !item.ledger.is_archived)
+            .map(async (item: any) => {
+              const balance = balanceMap.get(item.ledger.id) || 0;
+              const currencyCode = item.ledger.currency_code || 'USD';
+              const balanceUsd = await convertCurrency(balance, currencyCode, 'USD', today);
+
+              return {
+                ...item.ledger,
+                balance,
+                is_owner: false,
+                balance_usd: balanceUsd,
+              };
+            })
+        );
 
         const allLedgers = [...ownedLedgersWithBalance, ...sharedLedgersWithBalance];
         allLedgers.sort((a, b) => a.name.localeCompare(b.name));
@@ -217,7 +194,7 @@ export default function LedgersTable() {
                 Ledger Name
               </th>
               <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Balance (Local)
+                Balance
               </th>
               <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Balance (USD)
@@ -236,9 +213,7 @@ export default function LedgersTable() {
               const balanceUsd = Number(ledger.balance_usd || balance);
               const isPositive = balance >= 0;
               const isPositiveUsd = balanceUsd >= 0;
-              const currencySymbol = ledger.currency_symbol || '$';
               const currencyCode = ledger.currency_code || 'USD';
-              const isUSD = currencyCode === 'USD';
 
               return (
                 <tr key={ledger.id} className="hover:bg-gray-50 transition">
@@ -261,25 +236,18 @@ export default function LedgersTable() {
                     </Link>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right">
-                    {isUSD ? (
-                      <span className="text-xs text-gray-500">—</span>
-                    ) : (
-                      <div className="flex flex-col items-end">
-                        <span
-                          className={`text-sm font-semibold ${
-                            isPositive ? 'text-income-600' : 'text-expense-600'
-                          }`}
-                        >
-                          {currencySymbol}{Math.abs(balance).toLocaleString('en-US', {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}
-                        </span>
-                        <span className="text-xs text-gray-500 font-medium">
-                          {currencyCode}
-                        </span>
-                      </div>
-                    )}
+                    <div className="flex flex-col items-end">
+                      <span
+                        className={`text-sm font-semibold ${
+                          isPositive ? 'text-income-600' : 'text-expense-600'
+                        }`}
+                      >
+                        {Math.abs(balance).toLocaleString('en-US', {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })} {currencyCode}
+                      </span>
+                    </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right">
                     <span

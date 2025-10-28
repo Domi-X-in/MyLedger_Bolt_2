@@ -9,6 +9,7 @@ type Ledger = Database['public']['Tables']['ledgers']['Row'];
 interface LedgerWithBalance extends Ledger {
   balance: number;
   is_owner: boolean;
+  currency_code: string;
 }
 
 export default function LedgerCards() {
@@ -196,10 +197,10 @@ export default function LedgerCards() {
                       isPositive ? 'text-income-600' : 'text-expense-600'
                     }`}
                   >
-                    ${Math.abs(balance).toLocaleString('en-US', {
+                    {Math.abs(balance).toLocaleString('en-US', {
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
-                    })}
+                    })} {ledger.currency_code}
                   </span>
 
                   <div className="flex items-center gap-1">

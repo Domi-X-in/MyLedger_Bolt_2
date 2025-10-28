@@ -12,7 +12,7 @@ import ActionMenu from './ActionMenu';
 import FilterModal from './FilterModal';
 import MonthlyBalanceChart from './MonthlyBalanceChart';
 import AuditHistoryModal from './AuditHistoryModal';
-import { batchConvertToTargetCurrency } from '../../utils/currencyConversion';
+import { batchConvertCurrency } from '../../utils/currencyConverter';
 
 type Transaction = Database['public']['Tables']['transactions']['Row'] & {
   category: Database['public']['Tables']['transaction_categories']['Row'] | null;
@@ -228,34 +228,17 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
       let runningBalance = 0;
 
       if (allTransactionsUpToPage && allTransactionsUpToPage.length > 0) {
-        // Separate transactions by whether they need conversion
-        const needsConversion = allTransactionsUpToPage.filter(t => t.currency_code !== targetCurrency);
-        const noConversion = allTransactionsUpToPage.filter(t => t.currency_code === targetCurrency);
+        const conversions = await batchConvertCurrency(
+          allTransactionsUpToPage.map(t => ({
+            amount: Number(t.amount),
+            currency_code: t.currency_code,
+            transaction_date: t.transaction_date
+          })),
+          targetCurrency
+        );
 
-        // Convert only transactions that need it
-        let conversions = new Map<string, number>();
-        if (needsConversion.length > 0) {
-          conversions = await batchConvertToTargetCurrency(
-            needsConversion.map(t => ({
-              amount_usd: t.amount_usd,
-              transaction_date: t.transaction_date,
-              currency_code: t.currency_code
-            })),
-            targetCurrency
-          );
-        }
-
-        // Build conversion lookup by transaction ID
-        const conversionById = new Map<string, number>();
-        needsConversion.forEach((t, idx) => {
-          conversionById.set(t.id, conversions.get(`${idx}`) || 0);
-        });
-
-        // Calculate running balance using original or converted amounts
-        allTransactionsUpToPage.forEach((t) => {
-          const convertedAmount = t.currency_code === targetCurrency
-            ? Number(t.amount)
-            : (conversionById.get(t.id) || 0);
+        allTransactionsUpToPage.forEach((t, idx) => {
+          const convertedAmount = conversions.get(idx) || 0;
           runningBalance += convertedAmount;
           balanceMap.set(t.id, runningBalance);
         });
