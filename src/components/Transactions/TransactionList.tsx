@@ -20,6 +20,7 @@ type Transaction = Database['public']['Tables']['transactions']['Row'] & {
   ledger: { name: string; id: string; currency_code: string } | null;
   runningBalance?: number;
   balanceCurrency?: string;
+  convertedAmount?: number;
 };
 
 type Ledger = Database['public']['Tables']['ledgers']['Row'];
@@ -242,11 +243,22 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
         });
       }
 
-      // Add balance to transactions
-      const transactionsWithBalance = (data || []).map((transaction: any) => ({
+      // Calculate converted amounts for current page transactions
+      const currentPageConversions = await batchConvertCurrency(
+        (data || []).map((t: any) => ({
+          amount: Number(t.amount),
+          currency_code: t.currency_code,
+          transaction_date: t.transaction_date
+        })),
+        targetCurrency
+      );
+
+      // Add balance and converted amount to transactions
+      const transactionsWithBalance = (data || []).map((transaction: any, idx: number) => ({
         ...transaction,
         runningBalance: balanceMap.get(transaction.id) || 0,
-        balanceCurrency: targetCurrency
+        balanceCurrency: targetCurrency,
+        convertedAmount: currentPageConversions.get(idx) || 0
       }));
 
       setTransactions(transactionsWithBalance);
@@ -630,20 +642,30 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-right">
-                        <div className="flex items-center justify-end">
+                        <div className="flex items-center justify-end gap-1">
                           {isIncome ? (
-                            <ArrowUpCircle className="h-4 w-4 text-income-600 mr-1" />
+                            <ArrowUpCircle className="h-4 w-4 text-income-600" />
                           ) : (
-                            <ArrowDownCircle className="h-4 w-4 text-expense-600 mr-1" />
+                            <ArrowDownCircle className="h-4 w-4 text-expense-600" />
                           )}
-                          <span className={`font-semibold ${
-                            isIncome ? 'text-income-600' : 'text-expense-600'
-                          }`}>
-                            {Math.abs(transaction.amount).toLocaleString('en-US', {
-                              minimumFractionDigits: 2,
-                              maximumFractionDigits: 2,
-                            })}
-                          </span>
+                          <div className="flex flex-col items-end">
+                            <span className={`font-semibold ${
+                              isIncome ? 'text-income-600' : 'text-expense-600'
+                            }`}>
+                              {Math.abs(transaction.amount).toLocaleString('en-US', {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2,
+                              })} {transaction.currency_code || 'USD'}
+                            </span>
+                            {selectedLedger !== 'all' && transaction.currency_code !== transaction.balanceCurrency && (
+                              <span className="text-xs text-gray-500">
+                                {Math.abs(transaction.convertedAmount || 0).toLocaleString('en-US', {
+                                  minimumFractionDigits: 2,
+                                  maximumFractionDigits: 2,
+                                })} {transaction.balanceCurrency}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-right">
