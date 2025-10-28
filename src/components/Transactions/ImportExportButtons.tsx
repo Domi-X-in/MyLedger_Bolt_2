@@ -61,7 +61,7 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
   const handleDownloadTemplate = () => {
     const templateData = [
       {
-        date: '2025-01-15',
+        date: '2025-01-15 09:30:00',
         ledger: 'Personal Checking',
         amount: '1500.00',
         currency: 'USD',
@@ -69,7 +69,7 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
         description: 'Monthly Salary'
       },
       {
-        date: '2025-01-16',
+        date: '2025-01-16 14:25:00',
         ledger: 'Personal Checking',
         amount: '-45.50',
         currency: 'USD',
@@ -77,7 +77,7 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
         description: 'Weekly Groceries'
       },
       {
-        date: '2025-01-20',
+        date: '2025-01-20 16:00:00',
         ledger: 'Business Account',
         amount: '2500.00',
         currency: 'USD',
@@ -85,7 +85,7 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
         description: 'Invoice #1234'
       },
       {
-        date: '2025-01-22',
+        date: '2025-01-22 11:45:00',
         ledger: 'Personal Checking',
         amount: '-120.00',
         currency: 'USD',
@@ -93,7 +93,7 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
         description: 'Electric Bill'
       },
       {
-        date: '2025-01-25',
+        date: '2025-01-25 10:15:00',
         ledger: 'Business Account',
         amount: '-300.00',
         currency: 'USD',
@@ -138,7 +138,7 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
       if (error) throw error;
 
       const csvData = data.map((t: any) => ({
-        date: t.transaction_date,
+        date: format(new Date(t.transaction_date), 'yyyy-MM-dd HH:mm:ss'),
         ledger: t.ledger?.name || '',
         amount: t.amount,
         currency: t.currency_code || 'USD',
@@ -259,10 +259,24 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
                 continue;
               }
 
+              // Parse the date string and convert to ISO format
+              const dateStr = row.date.trim();
+              let transactionDate: string;
+
+              // Check if date includes time (YYYY-MM-DD HH:mm:ss or similar)
+              if (dateStr.includes(':')) {
+                // Has time component - parse as local time and convert to UTC
+                const parsedDate = new Date(dateStr);
+                transactionDate = parsedDate.toISOString();
+              } else {
+                // Date only - append time as midnight
+                transactionDate = `${dateStr}T00:00:00.000Z`;
+              }
+
               transactions.push({
                 ledger_id: ledger.id,
                 amount: amount,
-                transaction_date: row.date,
+                transaction_date: transactionDate,
                 currency_code: currency.code,
                 type_id: typeId,
                 category_id: categoryId,
