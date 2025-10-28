@@ -97,7 +97,13 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
       const amount = parseFloat(formData.amount);
       const finalAmount = formData.is_income ? Math.abs(amount) : -Math.abs(amount);
 
-      const transactionDateTime = `${formData.transaction_date}T${formData.transaction_time}:00`;
+      // Parse date and time components
+      const [year, month, day] = formData.transaction_date.split('-').map(Number);
+      const [hours, minutes] = formData.transaction_time.split(':').map(Number);
+
+      // Create Date object in local timezone, then convert to ISO (UTC)
+      const localDateTime = new Date(year, month - 1, day, hours, minutes, 0);
+      const transactionDateTime = localDateTime.toISOString();
 
       if (transaction) {
         const oldAmount = transaction.amount;
