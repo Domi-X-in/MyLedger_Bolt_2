@@ -122,9 +122,10 @@ export default function RecentTransactions() {
                     maximumFractionDigits: 2,
                   })}
                 </p>
-                <p className="text-sm text-gray-600">
-                  {format(new Date(transaction.transaction_date), 'MMM dd')}
-                </p>
+                <div className="text-sm text-gray-600">
+                  <div>{format(new Date(transaction.transaction_date), 'MMM dd')}</div>
+                  <div className="text-xs text-gray-500">{format(new Date(transaction.transaction_date), 'h:mm a')}</div>
+                </div>
               </div>
             </div>
           );

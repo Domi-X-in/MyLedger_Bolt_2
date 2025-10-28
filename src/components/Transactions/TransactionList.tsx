@@ -165,7 +165,6 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
           ledger:ledger_id(name, id, currency_code)
         `)
         .order('transaction_date', { ascending: false })
-        .order('created_at', { ascending: false })
         .range(offset, offset + itemsPerPage - 1);
 
       if (filter === 'income') {
@@ -201,14 +200,13 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
       // to calculate proper running balance
       let allTransactionsQuery = supabase
         .from('transactions')
-        .select('amount, amount_usd, currency_code, transaction_date, created_at, id')
-        .order('transaction_date', { ascending: true })
-        .order('created_at', { ascending: true });
+        .select('amount, amount_usd, currency_code, transaction_date, id')
+        .order('transaction_date', { ascending: true });
 
       if (data && data.length > 0) {
         const firstTransaction = data[0]; // First in display = newest chronologically
         allTransactionsQuery = allTransactionsQuery
-          .or(`transaction_date.lt.${firstTransaction.transaction_date},and(transaction_date.eq.${firstTransaction.transaction_date},created_at.lte.${firstTransaction.created_at})`);
+          .lte('transaction_date', firstTransaction.transaction_date);
       }
 
       if (filter === 'income') {
@@ -612,7 +610,10 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                   return (
                     <tr key={transaction.id} className="hover:bg-gray-50">
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        {format(new Date(transaction.transaction_date), 'MMM dd, yyyy')}
+                        <div className="flex flex-col">
+                          <span>{format(new Date(transaction.transaction_date), 'MMM dd, yyyy')}</span>
+                          <span className="text-xs text-gray-500">{format(new Date(transaction.transaction_date), 'h:mm a')}</span>
+                        </div>
                       </td>
                       <td className="px-6 py-4 text-sm text-gray-900">
                         <div className="font-medium">{transaction.description}</div>

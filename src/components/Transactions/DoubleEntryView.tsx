@@ -147,7 +147,12 @@ export default function DoubleEntryView({ filter, selectedLedger, onDelete }: Do
             {entriesWithBalance.map((entry) => (
               <tr key={entry.id} className="hover:bg-gray-50 transition">
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                  {entry.transaction ? format(new Date(entry.transaction.transaction_date), 'MMM dd, yyyy') : '-'}
+                  {entry.transaction ? (
+                    <div className="flex flex-col">
+                      <span>{format(new Date(entry.transaction.transaction_date), 'MMM dd, yyyy')}</span>
+                      <span className="text-xs text-gray-500">{format(new Date(entry.transaction.transaction_date), 'h:mm a')}</span>
+                    </div>
+                  ) : '-'}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                   {entry.ledger?.name || '-'}

@@ -21,10 +21,14 @@ interface TransactionFormProps {
 }
 
 export default function TransactionForm({ transaction, defaultLedgerId, onClose, onSuccess }: TransactionFormProps) {
+  const now = new Date();
+  const transactionDate = transaction ? new Date(transaction.transaction_date) : now;
+
   const [formData, setFormData] = useState({
     description: transaction?.description || '',
     amount: transaction ? Math.abs(transaction.amount).toString() : '',
-    transaction_date: transaction ? format(new Date(transaction.transaction_date), 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd'),
+    transaction_date: format(transactionDate, 'yyyy-MM-dd'),
+    transaction_time: format(transactionDate, 'HH:mm'),
     category_id: transaction?.category_id || '',
     transaction_type_id: transaction?.type_id || '',
     ledger_id: transaction?.ledger_id || defaultLedgerId || '',
@@ -93,6 +97,8 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
       const amount = parseFloat(formData.amount);
       const finalAmount = formData.is_income ? Math.abs(amount) : -Math.abs(amount);
 
+      const transactionDateTime = `${formData.transaction_date}T${formData.transaction_time}:00`;
+
       if (transaction) {
         const oldAmount = transaction.amount;
         const oldLedgerId = transaction.ledger_id;
@@ -102,7 +108,7 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
           .update({
             description: formData.description,
             amount: finalAmount,
-            transaction_date: formData.transaction_date,
+            transaction_date: transactionDateTime,
             category_id: formData.category_id || null,
             type_id: formData.transaction_type_id || null,
             ledger_id: formData.ledger_id,
@@ -150,7 +156,7 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
           .insert({
             description: formData.description,
             amount: finalAmount,
-            transaction_date: formData.transaction_date,
+            transaction_date: transactionDateTime,
             category_id: formData.category_id || null,
             type_id: formData.transaction_type_id || null,
             ledger_id: formData.ledger_id,
@@ -267,37 +273,37 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="amount" className="block text-sm font-medium text-gray-700 mb-2">
-                Amount *
-                {selectedLedgerCurrency && (
-                  <span className="ml-2 text-xs text-gray-500">
-                    ({selectedLedgerCurrency.code})
-                  </span>
-                )}
-              </label>
-              <div className="relative">
-                {selectedLedgerCurrency && (
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">
-                    {selectedLedgerCurrency.symbol}
-                  </span>
-                )}
-                <input
-                  id="amount"
-                  type="number"
-                  step="0.01"
-                  value={formData.amount}
-                  onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-                  required
-                  className={`w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent ${
-                    selectedLedgerCurrency ? 'pl-8' : ''
-                  }`}
-                  placeholder="0.00"
-                />
-              </div>
+          <div>
+            <label htmlFor="amount" className="block text-sm font-medium text-gray-700 mb-2">
+              Amount *
+              {selectedLedgerCurrency && (
+                <span className="ml-2 text-xs text-gray-500">
+                  ({selectedLedgerCurrency.code})
+                </span>
+              )}
+            </label>
+            <div className="relative">
+              {selectedLedgerCurrency && (
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">
+                  {selectedLedgerCurrency.symbol}
+                </span>
+              )}
+              <input
+                id="amount"
+                type="number"
+                step="0.01"
+                value={formData.amount}
+                onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
+                required
+                className={`w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent ${
+                  selectedLedgerCurrency ? 'pl-8' : ''
+                }`}
+                placeholder="0.00"
+              />
             </div>
+          </div>
 
+          <div className="grid grid-cols-2 gap-4">
             <div>
               <label htmlFor="transaction_date" className="block text-sm font-medium text-gray-700 mb-2">
                 Date *
@@ -307,6 +313,20 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
                 type="date"
                 value={formData.transaction_date}
                 onChange={(e) => setFormData({ ...formData, transaction_date: e.target.value })}
+                required
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="transaction_time" className="block text-sm font-medium text-gray-700 mb-2">
+                Time *
+              </label>
+              <input
+                id="transaction_time"
+                type="time"
+                value={formData.transaction_time}
+                onChange={(e) => setFormData({ ...formData, transaction_time: e.target.value })}
                 required
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
               />

@@ -42,10 +42,15 @@ export default function TransactionCard({ transaction, onEdit, onDelete, onViewH
         } p-3 space-y-1`}
       >
         <div className="flex items-start justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0 flex-1">
-            <span className="text-xs text-gray-500 whitespace-nowrap">
-              {format(new Date(transaction.transaction_date), 'MMM dd')}
-            </span>
+          <div className="flex items-start gap-2 min-w-0 flex-1">
+            <div className="flex flex-col gap-0.5">
+              <span className="text-xs text-gray-500 whitespace-nowrap">
+                {format(new Date(transaction.transaction_date), 'MMM dd')}
+              </span>
+              <span className="text-xs text-gray-400 whitespace-nowrap">
+                {format(new Date(transaction.transaction_date), 'h:mm a')}
+              </span>
+            </div>
             {isEmailImported && (
               <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full flex items-center gap-1">
                 <Mail className="h-3 w-3" />
