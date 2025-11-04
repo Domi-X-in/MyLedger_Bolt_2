@@ -4,7 +4,6 @@ import { useAuth } from '../hooks/useAuth';
 import MainLayout from '../components/Layout/MainLayout';
 import IncomeExpenseChart from '../components/Dashboard/IncomeExpenseChart';
 import LedgerBalancesChart from '../components/Dashboard/LedgerBalancesChart';
-import RecentTransactions from '../components/Dashboard/RecentTransactions';
 import LedgersTable from '../components/Dashboard/LedgersTable';
 import LedgerCards from '../components/Dashboard/LedgerCards';
 
@@ -119,10 +118,6 @@ export default function Dashboard() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-6">
           <IncomeExpenseChart />
           <LedgerBalancesChart />
-        </div>
-
-        <div className="hidden md:block">
-          <RecentTransactions />
         </div>
       </div>
     </MainLayout>
