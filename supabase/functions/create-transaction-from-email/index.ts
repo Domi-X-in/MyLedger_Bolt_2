@@ -121,11 +121,11 @@ Deno.serve(async (req: Request) => {
     }
 
     const amount = parseFloat(emailData.transaction_amount);
-    if (isNaN(amount) || amount <= 0) {
+    if (isNaN(amount) || amount === 0) {
       return new Response(
         JSON.stringify({
           success: false,
-          error: `Invalid amount: '${emailData.transaction_amount}' cannot be parsed`,
+          error: `Invalid amount: '${emailData.transaction_amount}' cannot be parsed or is zero`,
           error_code: "INVALID_AMOUNT",
           field: "transaction_amount",
         }),
