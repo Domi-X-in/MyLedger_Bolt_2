@@ -163,7 +163,8 @@ Deno.serve(async (req: Request) => {
       transactionDate = new Date();
     }
 
-    const dateString = transactionDate.toISOString().split("T")[0];
+    const timestampString = transactionDate.toISOString();
+    const dateOnlyString = timestampString.split("T")[0];
 
     const { data: userData, error: userError } = await supabase
       .from("users")
@@ -291,7 +292,7 @@ Deno.serve(async (req: Request) => {
         .select("rate")
         .eq("from_currency", currency)
         .eq("to_currency", "USD")
-        .lte("date", dateString)
+        .lte("date", dateOnlyString)
         .order("date", { ascending: false })
         .limit(1)
         .maybeSingle();
@@ -377,10 +378,10 @@ Deno.serve(async (req: Request) => {
 
     const { data: duplicateCheck } = await supabase
       .from("transactions")
-      .select("id, created_at")
+      .select("id, created_at, transaction_date")
       .eq("ledger_id", ledgerId)
       .eq("amount", amount)
-      .eq("transaction_date", dateString)
+      .eq("transaction_date", timestampString)
       .ilike("description", `%${emailData.transaction_description}%`)
       .gte("created_at", new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString())
       .maybeSingle();
@@ -424,7 +425,7 @@ Deno.serve(async (req: Request) => {
         amount_usd: amountUsd,
         currency_code: currency,
         description: emailData.transaction_description,
-        transaction_date: dateString,
+        transaction_date: timestampString,
         created_by: userId,
       })
       .select(
