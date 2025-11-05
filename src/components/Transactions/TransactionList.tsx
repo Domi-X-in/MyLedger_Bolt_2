@@ -48,8 +48,6 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
 
   const [currentPage, setCurrentPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
-  const [totalIncome, setTotalIncome] = useState(0);
-  const [totalExpenses, setTotalExpenses] = useState(0);
   const itemsPerPage = 50;
 
   useEffect(() => {
@@ -105,46 +103,21 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
         .from('transactions')
         .select('*', { count: 'exact', head: true });
 
-      let incomeQuery = supabase
-        .from('transactions')
-        .select('amount');
-
-      let expenseQuery = supabase
-        .from('transactions')
-        .select('amount');
-
       if (filter === 'income') {
         countQuery = countQuery.gt('amount', 0);
-        incomeQuery = incomeQuery.gt('amount', 0);
       } else if (filter === 'expense') {
         countQuery = countQuery.lt('amount', 0);
-        expenseQuery = expenseQuery.lt('amount', 0);
-      } else {
-        incomeQuery = incomeQuery.gt('amount', 0);
-        expenseQuery = expenseQuery.lt('amount', 0);
       }
 
       if (selectedLedger !== 'all') {
         countQuery = countQuery.eq('ledger_id', selectedLedger);
-        incomeQuery = incomeQuery.eq('ledger_id', selectedLedger);
-        expenseQuery = expenseQuery.eq('ledger_id', selectedLedger);
       }
 
-      const [countResult, incomeResult, expenseResult] = await Promise.all([
-        countQuery,
-        incomeQuery,
-        expenseQuery
-      ]) as [any, any, any];
+      const countResult = await countQuery;
 
       if (countResult.error) throw countResult.error;
 
       setTotalCount(countResult.count || 0);
-
-      const incomeTotal = (incomeResult.data || []).reduce((sum, t) => sum + Number(t.amount), 0);
-      const expenseTotal = (expenseResult.data || []).reduce((sum, t) => sum + Number(t.amount), 0);
-
-      setTotalIncome(incomeTotal);
-      setTotalExpenses(expenseTotal);
     } catch (error: any) {
       console.error('Failed to fetch totals:', error);
     }
@@ -237,7 +210,6 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
 
       toast.success('Transaction deleted successfully');
       fetchTransactions();
-      fetchTotals();
     } catch (error: any) {
       toast.error(error.message || 'Failed to delete transaction');
       console.error(error);
@@ -269,7 +241,6 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
           onSuccess={() => {
             setShowNewForm(false);
             fetchTransactions();
-            fetchTotals();
           }}
         />
       )}
@@ -281,7 +252,6 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
           onSuccess={() => {
             setEditingTransaction(null);
             fetchTransactions();
-            fetchTotals();
           }}
         />
       )}
@@ -308,31 +278,7 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
       <div className="space-y-4">
         {(filter === 'all' || totalCount > 0) && (
           <div className="bg-white rounded-lg shadow p-4">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex flex-wrap items-center gap-4">
-                {filter !== 'expense' && (
-                  <div className="flex items-center gap-2">
-                    <ArrowUpCircle className="h-5 w-5 text-income-600" />
-                    <div>
-                      <p className="text-xs text-gray-500">Total Income</p>
-                      <p className="text-lg font-bold text-income-600">
-                        ${totalIncome.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </p>
-                    </div>
-                  </div>
-                )}
-                {filter !== 'income' && (
-                  <div className="flex items-center gap-2">
-                    <ArrowDownCircle className="h-5 w-5 text-expense-600" />
-                    <div>
-                      <p className="text-xs text-gray-500">Total Expenses</p>
-                      <p className="text-lg font-bold text-expense-600">
-                        ${totalExpenses.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </div>
+            <div className="flex items-center justify-end">
               <div className="text-sm text-gray-600">
                 Showing {totalCount === 0 ? 0 : ((currentPage - 1) * itemsPerPage) + 1}-{Math.min(currentPage * itemsPerPage, totalCount)} of {totalCount} transactions
               </div>
