@@ -339,6 +339,42 @@ Deno.serve(async (req: Request) => {
 
     console.log("[INFO] Transaction type:", typeName, typeId);
 
+    let categoryId = null;
+
+    if (emailData.category) {
+      const { data: categoryData } = await supabase
+        .from("transaction_categories")
+        .select("id, name")
+        .ilike("name", emailData.category)
+        .eq("is_active", true)
+        .maybeSingle();
+
+      if (categoryData) {
+        categoryId = categoryData.id;
+        console.log("[INFO] Category found:", categoryData.name, categoryId);
+      } else {
+        const { data: otherCategory } = await supabase
+          .from("transaction_categories")
+          .select("id, name")
+          .ilike("name", "Other")
+          .eq("is_active", true)
+          .maybeSingle();
+
+        categoryId = otherCategory?.id || null;
+        console.log("[INFO] Category not found, using 'Other':", categoryId);
+      }
+    } else {
+      const { data: otherCategory } = await supabase
+        .from("transaction_categories")
+        .select("id, name")
+        .ilike("name", "Other")
+        .eq("is_active", true)
+        .maybeSingle();
+
+      categoryId = otherCategory?.id || null;
+      console.log("[INFO] No category provided, using 'Other':", categoryId);
+    }
+
     const { data: duplicateCheck } = await supabase
       .from("transactions")
       .select("id, created_at")
@@ -383,6 +419,7 @@ Deno.serve(async (req: Request) => {
       .insert({
         ledger_id: ledgerId,
         type_id: typeId,
+        category_id: categoryId,
         amount,
         amount_usd: amountUsd,
         currency_code: currency,
@@ -401,7 +438,8 @@ Deno.serve(async (req: Request) => {
         transaction_date,
         created_at,
         ledgers!inner(name, currency_code),
-        transaction_types(name)
+        transaction_types(name),
+        transaction_categories(name)
       `
       )
       .single();
@@ -462,6 +500,7 @@ Deno.serve(async (req: Request) => {
           description: newTransaction.description,
           date: newTransaction.transaction_date,
           type_name: newTransaction.transaction_types?.name || typeName,
+          category_name: newTransaction.transaction_categories?.name || null,
           created_at: newTransaction.created_at,
         },
         processing_time_ms: processingTime,
