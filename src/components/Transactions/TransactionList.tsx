@@ -193,7 +193,6 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
         currency_code: transaction.currency_code,
         description: transaction.description,
         transaction_date: transaction.transaction_date,
-        notes: transaction.notes,
         created_at: transaction.created_at,
         updated_at: transaction.updated_at,
         created_by: transaction.created_by,
