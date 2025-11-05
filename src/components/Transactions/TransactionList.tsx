@@ -12,7 +12,6 @@ import ActionMenu from './ActionMenu';
 import FilterModal from './FilterModal';
 import MonthlyBalanceChart from './MonthlyBalanceChart';
 import AuditHistoryModal from './AuditHistoryModal';
-import { batchConvertCurrency } from '../../utils/currencyConverter';
 
 type Transaction = Database['public']['Tables']['transactions']['Row'] & {
   category: Database['public']['Tables']['transaction_categories']['Row'] | null;
@@ -157,31 +156,6 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
 
       const offset = (currentPage - 1) * itemsPerPage;
 
-      let dataQuery = supabase
-        .from('transactions')
-        .select(`
-          *,
-          category:transaction_categories(*),
-          transaction_type:transaction_types(*),
-          ledger:ledger_id(name, id, currency_code)
-        `)
-        .order('transaction_date', { ascending: false })
-        .range(offset, offset + itemsPerPage - 1);
-
-      if (filter === 'income') {
-        dataQuery = dataQuery.gt('amount', 0);
-      } else if (filter === 'expense') {
-        dataQuery = dataQuery.lt('amount', 0);
-      }
-
-      if (selectedLedger !== 'all') {
-        dataQuery = dataQuery.eq('ledger_id', selectedLedger);
-      }
-
-      const { data, error } = await dataQuery;
-
-      if (error) throw error;
-
       // Get ledger currency if a specific ledger is selected
       let targetCurrency = 'USD';
       if (selectedLedger !== 'all') {
@@ -197,68 +171,47 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
         }
       }
 
-      // Get ALL transactions up to and including the first (newest) one on current page
-      // to calculate proper running balance
-      let allTransactionsQuery = supabase
-        .from('transactions')
-        .select('amount, amount_usd, currency_code, transaction_date, id')
-        .order('transaction_date', { ascending: true });
+      // Use database function to get transactions with running balance
+      const { data, error } = await supabase.rpc('get_transactions_with_balance', {
+        p_ledger_id: selectedLedger !== 'all' ? selectedLedger : null,
+        p_filter_type: filter,
+        p_offset: offset,
+        p_limit: itemsPerPage,
+        p_target_currency: targetCurrency
+      });
 
-      if (data && data.length > 0) {
-        const firstTransaction = data[0]; // First in display = newest chronologically
-        allTransactionsQuery = allTransactionsQuery
-          .lte('transaction_date', firstTransaction.transaction_date);
-      }
+      if (error) throw error;
 
-      if (filter === 'income') {
-        allTransactionsQuery = allTransactionsQuery.gt('amount', 0);
-      } else if (filter === 'expense') {
-        allTransactionsQuery = allTransactionsQuery.lt('amount', 0);
-      }
-
-      if (selectedLedger !== 'all') {
-        allTransactionsQuery = allTransactionsQuery.eq('ledger_id', selectedLedger);
-      }
-
-      const { data: allTransactionsUpToPage } = await allTransactionsQuery as { data: any[] | null };
-
-      // Build a map of transaction ID to running balance
-      const balanceMap = new Map<string, number>();
-      let runningBalance = 0;
-
-      if (allTransactionsUpToPage && allTransactionsUpToPage.length > 0) {
-        const conversions = await batchConvertCurrency(
-          allTransactionsUpToPage.map(t => ({
-            amount: Number(t.amount),
-            currency_code: t.currency_code,
-            transaction_date: t.transaction_date
-          })),
-          targetCurrency
-        );
-
-        allTransactionsUpToPage.forEach((t, idx) => {
-          const convertedAmount = conversions.get(idx) || 0;
-          runningBalance += convertedAmount;
-          balanceMap.set(t.id, runningBalance);
-        });
-      }
-
-      // Calculate converted amounts for current page transactions
-      const currentPageConversions = await batchConvertCurrency(
-        (data || []).map((t: any) => ({
-          amount: Number(t.amount),
-          currency_code: t.currency_code,
-          transaction_date: t.transaction_date
-        })),
-        targetCurrency
-      );
-
-      // Add balance and converted amount to transactions
-      const transactionsWithBalance = (data || []).map((transaction: any, idx: number) => ({
-        ...transaction,
-        runningBalance: balanceMap.get(transaction.id) || 0,
+      // Map database function results to expected format
+      const transactionsWithBalance = (data || []).map((transaction: any) => ({
+        id: transaction.id,
+        ledger_id: transaction.ledger_id,
+        type_id: transaction.type_id,
+        category_id: transaction.category_id,
+        amount: transaction.amount,
+        amount_usd: transaction.amount_usd,
+        currency_code: transaction.currency_code,
+        description: transaction.description,
+        transaction_date: transaction.transaction_date,
+        notes: transaction.notes,
+        created_at: transaction.created_at,
+        updated_at: transaction.updated_at,
+        created_by: transaction.created_by,
+        category: transaction.category_name ? {
+          name: transaction.category_name,
+          icon: transaction.category_icon
+        } : null,
+        transaction_type: transaction.type_name ? {
+          name: transaction.type_name
+        } : null,
+        ledger: transaction.ledger_name ? {
+          name: transaction.ledger_name,
+          id: transaction.ledger_id,
+          currency_code: transaction.ledger_currency
+        } : null,
+        runningBalance: transaction.running_balance,
         balanceCurrency: targetCurrency,
-        convertedAmount: currentPageConversions.get(idx) || 0
+        convertedAmount: transaction.converted_amount
       }));
 
       setTransactions(transactionsWithBalance);
