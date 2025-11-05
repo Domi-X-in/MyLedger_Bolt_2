@@ -276,16 +276,6 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
       />
 
       <div className="space-y-4">
-        {(filter === 'all' || totalCount > 0) && (
-          <div className="bg-white rounded-lg shadow p-4">
-            <div className="flex items-center justify-end">
-              <div className="text-sm text-gray-600">
-                Showing {totalCount === 0 ? 0 : ((currentPage - 1) * itemsPerPage) + 1}-{Math.min(currentPage * itemsPerPage, totalCount)} of {totalCount} transactions
-              </div>
-            </div>
-          </div>
-        )}
-
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1">
