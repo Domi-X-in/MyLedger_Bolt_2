@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
+import { timingSafeEqual } from "https://deno.land/std@0.224.0/crypto/timing_safe_equal.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -36,12 +37,64 @@ const FALLBACK_RATES: Record<string, number> = {
 
 const INCOME_KEYWORDS = ["refund", "credit", "return", "reversal", "cashback", "payment received"];
 
+const textEncoder = new TextEncoder();
+
+function isAuthorizedRequest(authHeader: string | null, expectedSecret: string | undefined) {
+  if (!expectedSecret) {
+    console.error("[ERROR] WEBHOOK_SECRET not configured");
+    return { ok: false, reason: "MISSING_SECRET" as const };
+  }
+
+  if (!authHeader) {
+    return { ok: false, reason: "MISSING_HEADER" as const };
+  }
+
+  const [scheme, token] = authHeader.split(" ");
+  if (scheme?.toLowerCase() !== "bearer" || !token) {
+    return { ok: false, reason: "INVALID_HEADER" as const };
+  }
+
+  const providedBytes = textEncoder.encode(token.trim());
+  const expectedBytes = textEncoder.encode(expectedSecret);
+
+  if (providedBytes.length !== expectedBytes.length) {
+    return { ok: false, reason: "INVALID_TOKEN_LENGTH" as const };
+  }
+
+  const matches = timingSafeEqual(providedBytes, expectedBytes);
+  return { ok: matches, reason: matches ? null : ("INVALID_TOKEN" as const) };
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, {
       status: 200,
       headers: corsHeaders,
     });
+  }
+
+  const webhookSecret = Deno.env.get("WEBHOOK_SECRET");
+  const authResult = isAuthorizedRequest(req.headers.get("authorization"), webhookSecret);
+  if (!authResult.ok) {
+    const requesterIp = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+    console.warn("[WARN] Unauthorized request blocked", {
+      reason: authResult.reason,
+      ip: requesterIp,
+    });
+
+    const statusCode = authResult.reason === "MISSING_SECRET" ? 500 : 401;
+
+    return new Response(
+      JSON.stringify({
+        success: false,
+        error: authResult.reason === "MISSING_SECRET" ? "Server misconfiguration" : "Unauthorized",
+        error_code: authResult.reason === "MISSING_SECRET" ? "SERVER_CONFIG_ERROR" : "UNAUTHORIZED",
+      }),
+      {
+        status: statusCode,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
+    );
   }
 
   const startTime = Date.now();
