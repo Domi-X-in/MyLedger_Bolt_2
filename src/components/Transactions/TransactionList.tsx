@@ -557,9 +557,11 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                               {(transaction.runningBalance || 0).toLocaleString('en-US', {
                                 minimumFractionDigits: 2,
                                 maximumFractionDigits: 2,
-                              })}
+                              })}{' '}
+                              <span className="text-sm font-medium text-gray-500">
+                                {transaction.balanceCurrency || ledgerCurrency}
+                              </span>
                             </span>
-                            <span className="text-xs text-gray-500">{transaction.balanceCurrency || ledgerCurrency}</span>
                           </div>
                         )}
                       </td>

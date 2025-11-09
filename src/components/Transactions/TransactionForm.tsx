@@ -9,6 +9,7 @@ type Category = Database['public']['Tables']['transaction_categories']['Row'];
 type TransactionType = Database['public']['Tables']['transaction_types']['Row'];
 type Ledger = Database['public']['Tables']['ledgers']['Row'];
 type Transaction = Database['public']['Tables']['transactions']['Row'];
+type Currency = Database['public']['Tables']['currencies']['Row'];
 
 interface TransactionFormProps {
   transaction?: Transaction & {
@@ -34,55 +35,36 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
     ledger_id: transaction?.ledger_id || defaultLedgerId || '',
     notes: transaction?.notes || '',
     is_income: transaction ? transaction.amount > 0 : true,
+    currency_code: transaction?.currency_code || 'INR',
   });
   const [categories, setCategories] = useState<Category[]>([]);
   const [transactionTypes, setTransactionTypes] = useState<TransactionType[]>([]);
   const [ledgers, setLedgers] = useState<Ledger[]>([]);
+  const [currencies, setCurrencies] = useState<Currency[]>([]);
   const [loading, setLoading] = useState(false);
-  const [selectedLedgerCurrency, setSelectedLedgerCurrency] = useState<{ code: string; symbol: string } | null>(null);
+
+  const selectedCurrency = currencies.find(currency => currency.code === formData.currency_code) || null;
 
   useEffect(() => {
     fetchData();
   }, []);
 
-  useEffect(() => {
-    if (formData.ledger_id && ledgers.length > 0) {
-      const ledger = ledgers.find(l => l.id === formData.ledger_id);
-      if (ledger) {
-        fetchCurrencyInfo(ledger.currency_code);
-      }
-    }
-  }, [formData.ledger_id, ledgers]);
-
   const fetchData = async () => {
     try {
-      const [categoriesRes, typesRes, ledgersRes] = await Promise.all([
+      const [categoriesRes, typesRes, ledgersRes, currenciesRes] = await Promise.all([
         supabase.from('transaction_categories').select('*').order('name'),
         supabase.from('transaction_types').select('*').order('name'),
         supabase.from('ledgers').select('*').eq('is_archived', false).order('name'),
+        supabase.from('currencies').select('*').order('code'),
       ]);
 
       if (categoriesRes.data) setCategories(categoriesRes.data);
       if (typesRes.data) setTransactionTypes(typesRes.data);
       if (ledgersRes.data) setLedgers(ledgersRes.data);
+      if (currenciesRes.data) setCurrencies(currenciesRes.data);
     } catch (error: any) {
       toast.error('Failed to load form data');
       console.error(error);
-    }
-  };
-
-  const fetchCurrencyInfo = async (currencyCode: string) => {
-    try {
-      const { data, error } = await supabase
-        .from('currencies')
-        .select('code, symbol')
-        .eq('code', currencyCode)
-        .maybeSingle();
-
-      if (error) throw error;
-      setSelectedLedgerCurrency(data);
-    } catch (error: any) {
-      console.error('Failed to load currency info:', error);
     }
   };
 
@@ -105,8 +87,7 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
       const localDateTime = new Date(year, month - 1, day, hours, minutes, 0);
       const transactionDateTime = localDateTime.toISOString();
 
-      const selectedLedger = ledgers.find(l => l.id === formData.ledger_id);
-      const currencyCode = selectedLedger?.currency_code || transaction?.currency_code || 'USD';
+      const currencyCode = formData.currency_code || 'INR';
 
       const entryType = formData.is_income ? 'debit' : 'credit';
       const counterEntryType = formData.is_income ? 'credit' : 'debit';
@@ -241,16 +222,16 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
           <div>
             <label htmlFor="amount" className="block text-sm font-medium text-gray-700 mb-2">
               Amount *
-              {selectedLedgerCurrency && (
+              {selectedCurrency && (
                 <span className="ml-2 text-xs text-gray-500">
-                  ({selectedLedgerCurrency.code})
+                  ({selectedCurrency.code})
                 </span>
               )}
             </label>
             <div className="relative">
-              {selectedLedgerCurrency && (
+              {selectedCurrency && (
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">
-                  {selectedLedgerCurrency.symbol}
+                  {selectedCurrency.symbol}
                 </span>
               )}
               <input
@@ -261,11 +242,31 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
                 onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
                 required
                 className={`w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent ${
-                  selectedLedgerCurrency ? 'pl-8' : ''
+                  selectedCurrency ? 'pl-8' : ''
                 }`}
                 placeholder="0.00"
               />
             </div>
+          </div>
+
+          <div>
+            <label htmlFor="currency_code" className="block text-sm font-medium text-gray-700 mb-2">
+              Currency *
+            </label>
+            <select
+              id="currency_code"
+              value={formData.currency_code}
+              onChange={(e) => setFormData({ ...formData, currency_code: e.target.value })}
+              required
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+            >
+              <option value="">Select a currency</option>
+              {currencies.map((currency) => (
+                <option key={currency.code} value={currency.code}>
+                  {currency.code} — {currency.name}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
