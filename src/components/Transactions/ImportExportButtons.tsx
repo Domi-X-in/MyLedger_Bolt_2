@@ -301,43 +301,53 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
             }
 
             if (transactions.length > 0) {
-              const { error: insertError } = await supabase
+              const { data: insertedTransactions, error: insertError } = await supabase
                 .from('transactions')
-                .insert(transactions);
+                .insert(transactions)
+                .select('id, ledger_id, amount, description');
 
               if (insertError) throw insertError;
 
-              for (const transaction of transactions) {
-                const transactionId = (await supabase
-                  .from('transactions')
-                  .select('id')
-                  .eq('ledger_id', transaction.ledger_id)
-                  .eq('amount', transaction.amount)
-                  .eq('transaction_date', transaction.transaction_date)
-                  .order('created_at', { ascending: false })
-                  .limit(1)
-                  .maybeSingle())?.data?.id;
+              if (!insertedTransactions?.length) {
+                throw new Error('Transactions were not returned after insert');
+              }
 
-                if (transactionId) {
-                  await supabase.from('transaction_entries').insert([
-                    {
-                      transaction_id: transactionId,
-                      ledger_id: transaction.ledger_id,
-                      entry_type: transaction.amount >= 0 ? 'debit' : 'credit',
-                      amount: Math.abs(transaction.amount),
-                      description: transaction.description || 'Transaction entry',
-                    },
-                    {
-                      transaction_id: transactionId,
-                      ledger_id: transaction.ledger_id,
-                      entry_type: transaction.amount >= 0 ? 'credit' : 'debit',
-                      amount: Math.abs(transaction.amount),
-                      description: 'Offsetting entry',
-                    },
-                  ]);
+              if (insertedTransactions.length !== transactions.length) {
+                console.warn(
+                  'Mismatch between inserted transactions and prepared transactions',
+                  {
+                    inserted: insertedTransactions.length,
+                    prepared: transactions.length,
+                  }
+                );
+              }
 
-                  // Balance updates are now handled automatically by database trigger
-                }
+              for (let index = 0; index < insertedTransactions.length; index++) {
+                const inserted = insertedTransactions[index];
+                const sourceTransaction = transactions[index] || inserted;
+                const amountValue = Number(sourceTransaction?.amount ?? inserted.amount ?? 0);
+                const entryType = amountValue >= 0 ? 'debit' : 'credit';
+                const offsetEntryType = entryType === 'debit' ? 'credit' : 'debit';
+
+                await supabase.from('transaction_entries').insert([
+                  {
+                    transaction_id: inserted.id,
+                    ledger_id: inserted.ledger_id,
+                    entry_type: entryType,
+                    amount: Math.abs(amountValue),
+                    description:
+                      sourceTransaction?.description || inserted.description || 'Transaction entry',
+                  },
+                  {
+                    transaction_id: inserted.id,
+                    ledger_id: inserted.ledger_id,
+                    entry_type: offsetEntryType,
+                    amount: Math.abs(amountValue),
+                    description: 'Offsetting entry',
+                  },
+                ]);
+
+                // Balance updates are now handled automatically by database trigger
               }
 
               toast.success(`Successfully imported ${transactions.length} transactions`);
