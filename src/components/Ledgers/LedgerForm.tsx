@@ -95,7 +95,13 @@ export default function LedgerForm({ ledger, onClose, onSuccess }: LedgerFormPro
 
         if (ledgerError) throw ledgerError;
 
-        const initialBalance = parseFloat(formData.initial_balance);
+        const initialBalanceInput = formData.initial_balance.trim();
+        const initialBalance = initialBalanceInput === '' ? 0 : Number(initialBalanceInput);
+
+        if (!Number.isFinite(initialBalance)) {
+          throw new Error('Initial balance must be a valid number');
+        }
+
         if (initialBalance !== 0 && newLedger) {
           const { error: balanceError } = await supabase
             .from('ledger_balances')
