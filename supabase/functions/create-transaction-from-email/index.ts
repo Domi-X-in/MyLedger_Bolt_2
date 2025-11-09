@@ -413,37 +413,40 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const notes = `Auto-imported from ${payload.source || "email"} via Make.com\nImport date: ${new Date().toISOString()}\nEmail: ${emailData.email_id}`;
+    const entryType = amount >= 0 ? "debit" : "credit";
+    const offsetEntryType = entryType === "debit" ? "credit" : "debit";
+    const entryAmount = Math.abs(amount);
 
-    const { data: newTransaction, error: transactionError } = await supabase
-      .from("transactions")
-      .insert({
-        ledger_id: ledgerId,
-        type_id: typeId,
-        category_id: categoryId,
-        amount,
-        amount_usd: amountUsd,
-        currency_code: currency,
-        description: emailData.transaction_description,
-        transaction_date: timestampString,
-        created_by: userId,
-      })
-      .select(
-        `
-        id,
-        ledger_id,
-        amount,
-        amount_usd,
-        currency_code,
-        description,
-        transaction_date,
-        created_at,
-        ledgers!inner(name, currency_code),
-        transaction_types(name),
-        transaction_categories(name)
-      `
-      )
-      .single();
+    const { data: newTransaction, error: transactionError } = await supabase.rpc(
+      "create_transaction_with_entries",
+      {
+        transaction_input: {
+          ledger_id: ledgerId,
+          type_id: typeId,
+          category_id: categoryId,
+          amount,
+          amount_usd: amountUsd,
+          currency_code: currency,
+          description: emailData.transaction_description,
+          transaction_date: timestampString,
+          created_by: userId,
+        },
+        entry_inputs: [
+          {
+            ledger_id: ledgerId,
+            entry_type: entryType,
+            amount: entryAmount,
+            description: emailData.transaction_description,
+          },
+          {
+            ledger_id: ledgerId,
+            entry_type: offsetEntryType,
+            amount: entryAmount,
+            description: `${emailData.transaction_description} offset`,
+          },
+        ],
+      }
+    );
 
     if (transactionError) {
       console.error("[ERROR] Failed to create transaction:", transactionError);
@@ -473,6 +476,60 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    if (!newTransaction) {
+      console.error("[ERROR] RPC returned no transaction data");
+
+      await supabase.from("email_transaction_imports").insert({
+        user_id: userId,
+        transaction_id: null,
+        source: payload.source || "make",
+        email_id: emailData.email_id,
+        raw_payload: payload,
+        success: false,
+        error_code: "TRANSACTION_CREATE_ERROR",
+        error_message: "RPC returned no transaction data",
+      });
+
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: "Failed to create transaction",
+          error_code: "TRANSACTION_CREATE_ERROR",
+          details: "RPC returned no transaction data",
+        }),
+        {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    const { data: transactionDetails, error: fetchError } = await supabase
+      .from("transactions")
+      .select(
+        `
+        id,
+        ledger_id,
+        amount,
+        amount_usd,
+        currency_code,
+        description,
+        transaction_date,
+        created_at,
+        ledgers!inner(name, currency_code),
+        transaction_types(name),
+        transaction_categories(name)
+      `
+      )
+      .eq("id", newTransaction.id)
+      .maybeSingle();
+
+    if (fetchError) {
+      console.warn("[WARN] Failed to fetch transaction details:", fetchError.message);
+    }
+
+    const responseTransaction = transactionDetails || newTransaction;
+
     console.log("[SUCCESS] Transaction created:", newTransaction.id);
 
     await supabase.from("email_transaction_imports").insert({
@@ -493,16 +550,27 @@ Deno.serve(async (req: Request) => {
         transaction_id: newTransaction.id,
         transaction: {
           id: newTransaction.id,
-          ledger_id: newTransaction.ledger_id,
-          ledger_name: newTransaction.ledgers.name,
-          amount: newTransaction.amount,
-          currency: newTransaction.currency_code,
-          amount_usd: newTransaction.amount_usd,
-          description: newTransaction.description,
-          date: newTransaction.transaction_date,
-          type_name: newTransaction.transaction_types?.name || typeName,
-          category_name: newTransaction.transaction_categories?.name || null,
-          created_at: newTransaction.created_at,
+          ledger_id: responseTransaction.ledger_id,
+          ledger_name:
+            "ledgers" in responseTransaction && responseTransaction.ledgers
+              ? responseTransaction.ledgers.name
+              : ledgerData.name,
+          amount: responseTransaction.amount,
+          currency: responseTransaction.currency_code,
+          amount_usd: responseTransaction.amount_usd,
+          description: responseTransaction.description,
+          date: responseTransaction.transaction_date,
+          type_name:
+            "transaction_types" in responseTransaction &&
+            responseTransaction.transaction_types
+              ? responseTransaction.transaction_types.name
+              : typeName,
+          category_name:
+            "transaction_categories" in responseTransaction &&
+            responseTransaction.transaction_categories
+              ? responseTransaction.transaction_categories.name
+              : null,
+          created_at: responseTransaction.created_at,
         },
         processing_time_ms: processingTime,
       }),
