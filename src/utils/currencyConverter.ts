@@ -71,9 +71,9 @@ async function getExchangeRate(
 
   // No direct rate found - try cross-currency conversion via USD
   // Step 1: Get from_curr → USD rate
-  let rateToUsd = 1;
+  let rateToUsd: number | null = fromCurrency === 'USD' ? 1 : null;
   if (fromCurrency !== 'USD') {
-    const { data: toUsdData } = await supabase
+    const { data: toUsdData, error: toUsdError } = await supabase
       .from('exchange_rates')
       .select('rate')
       .eq('from_currency', fromCurrency)
@@ -83,11 +83,13 @@ async function getExchangeRate(
       .limit(1)
       .maybeSingle();
 
+    if (toUsdError) throw toUsdError;
+
     if (toUsdData) {
       rateToUsd = Number(toUsdData.rate);
     } else {
       // Look forward
-      const { data: toUsdForwardData } = await supabase
+      const { data: toUsdForwardData, error: toUsdForwardError } = await supabase
         .from('exchange_rates')
         .select('rate')
         .eq('from_currency', fromCurrency)
@@ -97,18 +99,18 @@ async function getExchangeRate(
         .limit(1)
         .maybeSingle();
 
+      if (toUsdForwardError) throw toUsdForwardError;
+
       if (toUsdForwardData) {
         rateToUsd = Number(toUsdForwardData.rate);
-      } else {
-        console.warn(`No exchange rate found for ${fromCurrency} → USD, using 1:1`);
       }
     }
   }
 
   // Step 2: Get USD → to_curr rate
-  let rateFromUsd = 1;
+  let rateFromUsd: number | null = toCurrency === 'USD' ? 1 : null;
   if (toCurrency !== 'USD') {
-    const { data: fromUsdData } = await supabase
+    const { data: fromUsdData, error: fromUsdError } = await supabase
       .from('exchange_rates')
       .select('rate')
       .eq('from_currency', 'USD')
@@ -118,11 +120,13 @@ async function getExchangeRate(
       .limit(1)
       .maybeSingle();
 
+    if (fromUsdError) throw fromUsdError;
+
     if (fromUsdData) {
       rateFromUsd = Number(fromUsdData.rate);
     } else {
       // Look forward
-      const { data: fromUsdForwardData } = await supabase
+      const { data: fromUsdForwardData, error: fromUsdForwardError } = await supabase
         .from('exchange_rates')
         .select('rate')
         .eq('from_currency', 'USD')
@@ -132,22 +136,21 @@ async function getExchangeRate(
         .limit(1)
         .maybeSingle();
 
+      if (fromUsdForwardError) throw fromUsdForwardError;
+
       if (fromUsdForwardData) {
         rateFromUsd = Number(fromUsdForwardData.rate);
-      } else {
-        console.warn(`No exchange rate found for USD → ${toCurrency}, using 1:1`);
       }
     }
   }
 
-  // Calculate cross-currency rate
-  const crossRate = rateToUsd * rateFromUsd;
-
-  if (crossRate === 1) {
-    console.warn(`No exchange rate found for ${fromCurrency} → ${toCurrency} on ${date}, using 1:1`);
+  if (rateToUsd === null || rateFromUsd === null) {
+    throw new Error(
+      `No exchange rate path found for ${fromCurrency} → ${toCurrency} on ${date}`
+    );
   }
 
-  return crossRate;
+  return rateToUsd * rateFromUsd;
 }
 
 export async function batchConvertCurrency(
