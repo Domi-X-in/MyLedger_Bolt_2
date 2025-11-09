@@ -20,50 +20,44 @@ export async function convertToTargetCurrency(
   if (amountUsd === null) return 0;
   if (targetCurrencyCode === 'USD') return amountUsd;
 
-  try {
-    // Try to find USD -> Target rate
-    let { data, error } = await supabase
-      .from('exchange_rates')
-      .select('rate, from_currency, to_currency')
-      .eq('from_currency', 'USD')
-      .eq('to_currency', targetCurrencyCode)
-      .lte('effective_date', transactionDate)
-      .order('effective_date', { ascending: false })
-      .limit(1)
-      .maybeSingle();
+  // Try to find USD -> Target rate
+  let { data, error } = await supabase
+    .from('exchange_rates')
+    .select('rate, from_currency, to_currency')
+    .eq('from_currency', 'USD')
+    .eq('to_currency', targetCurrencyCode)
+    .lte('effective_date', transactionDate)
+    .order('effective_date', { ascending: false })
+    .limit(1)
+    .maybeSingle();
 
-    if (error) throw error;
+  if (error) throw error;
 
-    if (data) {
-      // Direct USD -> Target rate found
-      return amountUsd * Number(data.rate);
-    }
-
-    // Try reverse: Target -> USD rate (need to invert)
-    const { data: reverseData, error: reverseError } = await supabase
-      .from('exchange_rates')
-      .select('rate, from_currency, to_currency')
-      .eq('from_currency', targetCurrencyCode)
-      .eq('to_currency', 'USD')
-      .lte('effective_date', transactionDate)
-      .order('effective_date', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    if (reverseError) throw reverseError;
-
-    if (reverseData) {
-      // Invert the rate: if INR->USD is 0.011263, then USD->INR is 1/0.011263 = 88.79
-      const invertedRate = 1 / Number(reverseData.rate);
-      return amountUsd * invertedRate;
-    }
-
-    console.warn(`No exchange rate found for ${targetCurrencyCode} on ${transactionDate}, using 1:1`);
-    return amountUsd;
-  } catch (error) {
-    console.error('Error converting currency:', error);
-    return amountUsd; // Fallback to USD amount
+  if (data) {
+    // Direct USD -> Target rate found
+    return amountUsd * Number(data.rate);
   }
+
+  // Try reverse: Target -> USD rate (need to invert)
+  const { data: reverseData, error: reverseError } = await supabase
+    .from('exchange_rates')
+    .select('rate, from_currency, to_currency')
+    .eq('from_currency', targetCurrencyCode)
+    .eq('to_currency', 'USD')
+    .lte('effective_date', transactionDate)
+    .order('effective_date', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (reverseError) throw reverseError;
+
+  if (reverseData) {
+    // Invert the rate: if INR->USD is 0.011263, then USD->INR is 1/0.011263 = 88.79
+    const invertedRate = 1 / Number(reverseData.rate);
+    return amountUsd * invertedRate;
+  }
+
+  throw new Error(`No exchange rate found for USD ↔ ${targetCurrencyCode} on ${transactionDate}`);
 }
 
 /**
@@ -113,26 +107,27 @@ export async function batchConvertToTargetCurrency(
   }
 
   if (error) {
-    console.error('Error fetching exchange rates:', error);
-    // Fallback: return USD amounts
-    return new Map(
-      transactions.map((t, idx) => [
-        `${idx}`,
-        t.amount_usd || 0
-      ])
-    );
+    throw error;
   }
 
   // Build a date -> rate lookup
   const getRateForDate = (date: string): number => {
-    if (!rates || rates.length === 0) return 1;
+    if (!rates || rates.length === 0) {
+      throw new Error(
+        `No exchange rate series found for USD ↔ ${targetCurrencyCode}`
+      );
+    }
 
     // Find the most recent rate before or on the transaction date
     const applicableRate = rates
       .filter(r => r.effective_date <= date)
       .pop();
 
-    if (!applicableRate) return 1;
+    if (!applicableRate) {
+      throw new Error(
+        `No exchange rate available for USD ↔ ${targetCurrencyCode} on or before ${date}`
+      );
+    }
 
     const rate = Number(applicableRate.rate);
     // If we're using inverse rate (Target->USD), invert it to get USD->Target

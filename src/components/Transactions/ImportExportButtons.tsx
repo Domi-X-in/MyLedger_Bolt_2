@@ -175,13 +175,34 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
       setImporting(true);
       setImportProgress({ current: 0, total: 0, message: funnyMessages[0] });
 
+      if (!user) {
+        toast.error('You must be signed in to import transactions.');
+        setImporting(false);
+        setImportProgress({ current: 0, total: 0, message: '' });
+        if (fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
+        return;
+      }
+
+      const currentUserId = user.id;
+
       Papa.parse<Transaction>(file, {
         header: true,
         skipEmptyLines: true,
         complete: async (results) => {
           try {
             const errors: string[] = [];
-            const transactions: any[] = [];
+            const transactions: Array<{
+              ledger_id: string;
+              amount: number;
+              transaction_date: string;
+              currency_code: string;
+              type_id: string | null;
+              category_id: string | null;
+              description: string;
+              created_by: string;
+            }> = [];
             setImportProgress({ current: 0, total: results.data.length, message: funnyMessages[0] });
 
             for (let i = 0; i < results.data.length; i++) {
@@ -273,6 +294,8 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
                 transactionDate = `${dateStr}T00:00:00.000Z`;
               }
 
+              const description = row.description?.trim() || 'Imported transaction';
+
               transactions.push({
                 ledger_id: ledger.id,
                 amount: amount,
@@ -280,9 +303,63 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
                 currency_code: currency.code,
                 type_id: typeId,
                 category_id: categoryId,
-                description: row.description || null,
-                created_by: user?.id,
+                description,
+                created_by: currentUserId,
               });
+            }
+
+            if (transactions.length > 0) {
+              let successCount = 0;
+
+              for (let index = 0; index < transactions.length; index++) {
+                const prepared = transactions[index];
+                const amountValue = Number(prepared.amount);
+                const entryType = amountValue >= 0 ? 'debit' : 'credit';
+                const offsetEntryType = entryType === 'debit' ? 'credit' : 'debit';
+
+                const { error: rpcError } = await supabase.rpc('create_transaction_with_entries', {
+                  transaction_input: {
+                    ...prepared,
+                  },
+                  entry_inputs: [
+                    {
+                      ledger_id: prepared.ledger_id,
+                      entry_type: entryType,
+                      amount: Math.abs(amountValue),
+                      description: prepared.description,
+                    },
+                    {
+                      ledger_id: prepared.ledger_id,
+                      entry_type: offsetEntryType,
+                      amount: Math.abs(amountValue),
+                      description: `${prepared.description} offset`,
+                    },
+                  ],
+                });
+
+                if (rpcError) {
+                  console.error('Failed to import transaction', rpcError);
+                  errors.push(`Row ${index + 2}: ${rpcError.message || 'Failed to create transaction'}`);
+                  continue;
+                }
+
+                successCount += 1;
+                setImportProgress({
+                  current: index + 1,
+                  total: transactions.length,
+                  message: `Imported ${index + 1} of ${transactions.length}`,
+                });
+              }
+
+              if (successCount > 0) {
+                toast.success(
+                  `Successfully imported ${successCount} transaction${successCount === 1 ? '' : 's'}`
+                );
+                onImportSuccess();
+              }
+
+            } else if (errors.length === 0) {
+              toast.error('No valid transactions found in CSV');
             }
 
             if (errors.length > 0) {
@@ -298,52 +375,6 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
                 </div>,
                 { duration: 8000 }
               );
-            }
-
-            if (transactions.length > 0) {
-              const { error: insertError } = await supabase
-                .from('transactions')
-                .insert(transactions);
-
-              if (insertError) throw insertError;
-
-              for (const transaction of transactions) {
-                const transactionId = (await supabase
-                  .from('transactions')
-                  .select('id')
-                  .eq('ledger_id', transaction.ledger_id)
-                  .eq('amount', transaction.amount)
-                  .eq('transaction_date', transaction.transaction_date)
-                  .order('created_at', { ascending: false })
-                  .limit(1)
-                  .maybeSingle())?.data?.id;
-
-                if (transactionId) {
-                  await supabase.from('transaction_entries').insert([
-                    {
-                      transaction_id: transactionId,
-                      ledger_id: transaction.ledger_id,
-                      entry_type: transaction.amount >= 0 ? 'debit' : 'credit',
-                      amount: Math.abs(transaction.amount),
-                      description: transaction.description || 'Transaction entry',
-                    },
-                    {
-                      transaction_id: transactionId,
-                      ledger_id: transaction.ledger_id,
-                      entry_type: transaction.amount >= 0 ? 'credit' : 'debit',
-                      amount: Math.abs(transaction.amount),
-                      description: 'Offsetting entry',
-                    },
-                  ]);
-
-                  // Balance updates are now handled automatically by database trigger
-                }
-              }
-
-              toast.success(`Successfully imported ${transactions.length} transactions`);
-              onImportSuccess();
-            } else if (errors.length === 0) {
-              toast.error('No valid transactions found in CSV');
             }
           } catch (error) {
             console.error('Import error:', error);

@@ -531,5 +531,22 @@ export interface Database {
         }
       }
     }
+    Functions: {
+      create_transaction_with_entries: {
+        Args: {
+          transaction_input: Json
+          entry_inputs: Json
+        }
+        Returns: Database['public']['Tables']['transactions']['Row']
+      }
+      update_transaction_with_entries: {
+        Args: {
+          p_transaction_id: string
+          transaction_input: Json
+          entry_inputs: Json
+        }
+        Returns: Database['public']['Tables']['transactions']['Row']
+      }
+    }
   }
 }

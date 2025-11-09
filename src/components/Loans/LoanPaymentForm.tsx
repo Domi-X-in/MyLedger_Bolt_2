@@ -83,7 +83,16 @@ export default function LoanPaymentForm({ loan, onClose, onSuccess }: LoanPaymen
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated');
 
-      const paymentAmount = parseFloat(formData.payment_amount);
+      const rawPaymentAmount = formData.payment_amount.trim();
+      if (rawPaymentAmount === '') {
+        throw new Error('Payment amount is required');
+      }
+
+      const paymentAmount = Number(rawPaymentAmount);
+
+      if (!Number.isFinite(paymentAmount)) {
+        throw new Error('Payment amount must be a valid number');
+      }
 
       if (paymentAmount <= 0) {
         throw new Error('Payment amount must be greater than 0');
