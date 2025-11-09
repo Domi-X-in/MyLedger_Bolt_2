@@ -105,61 +105,48 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
       const localDateTime = new Date(year, month - 1, day, hours, minutes, 0);
       const transactionDateTime = localDateTime.toISOString();
 
-      if (transaction) {
-        const oldAmount = transaction.amount;
-        const oldLedgerId = transaction.ledger_id;
+      const selectedLedger = ledgers.find(l => l.id === formData.ledger_id);
+      const currencyCode = selectedLedger?.currency_code || transaction?.currency_code || 'USD';
 
-        const { error: updateError } = await supabase
-          .from('transactions')
-          .update({
+      const entryType = formData.is_income ? 'debit' : 'credit';
+      const counterEntryType = formData.is_income ? 'credit' : 'debit';
+      const entryAmount = Math.abs(finalAmount);
+      const entryInputs = [
+        {
+          ledger_id: formData.ledger_id,
+          entry_type: entryType,
+          amount: entryAmount,
+          description: formData.description,
+        },
+        {
+          ledger_id: formData.ledger_id,
+          entry_type: counterEntryType,
+          amount: entryAmount,
+          description: `${formData.is_income ? 'Income' : 'Expense'} offset`,
+        }
+      ];
+
+      if (transaction) {
+        const { error: updateError } = await supabase.rpc('update_transaction_with_entries', {
+          p_transaction_id: transaction.id,
+          transaction_input: {
             description: formData.description,
             amount: finalAmount,
             transaction_date: transactionDateTime,
             category_id: formData.category_id || null,
             type_id: formData.transaction_type_id || null,
             ledger_id: formData.ledger_id,
-          })
-          .eq('id', transaction.id);
+            currency_code: currencyCode,
+          },
+          entry_inputs: entryInputs,
+        });
 
         if (updateError) throw updateError;
 
-        await supabase
-          .from('transaction_entries')
-          .delete()
-          .eq('transaction_id', transaction.id);
-
-        const entryType = formData.is_income ? 'debit' : 'credit';
-        const counterEntryType = formData.is_income ? 'credit' : 'debit';
-
-        await supabase
-          .from('transaction_entries')
-          .insert([
-            {
-              ledger_id: formData.ledger_id,
-              transaction_id: transaction.id,
-              amount: Math.abs(finalAmount),
-              entry_type: entryType,
-              description: formData.description,
-            },
-            {
-              ledger_id: formData.ledger_id,
-              transaction_id: transaction.id,
-              amount: Math.abs(finalAmount),
-              entry_type: counterEntryType,
-              description: `${formData.is_income ? 'Income' : 'Expense'} offset`,
-            }
-          ]);
-
-        // Balance updates are now handled automatically by database trigger
-
         toast.success('Transaction updated successfully');
       } else {
-        const selectedLedger = ledgers.find(l => l.id === formData.ledger_id);
-        const currencyCode = selectedLedger?.currency_code || 'USD';
-
-        const { data: newTransaction, error: transactionError} = await supabase
-          .from('transactions')
-          .insert({
+        const { error: createError } = await supabase.rpc('create_transaction_with_entries', {
+          transaction_input: {
             description: formData.description,
             amount: finalAmount,
             transaction_date: transactionDateTime,
@@ -168,39 +155,11 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
             ledger_id: formData.ledger_id,
             currency_code: currencyCode,
             created_by: user.id,
-          })
-          .select()
-          .single();
+          },
+          entry_inputs: entryInputs,
+        });
 
-        if (transactionError) throw transactionError;
-
-        if (newTransaction) {
-          const entryType = formData.is_income ? 'debit' : 'credit';
-          const counterEntryType = formData.is_income ? 'credit' : 'debit';
-
-          const { error: entryError } = await supabase
-            .from('transaction_entries')
-            .insert([
-              {
-                ledger_id: formData.ledger_id,
-                transaction_id: newTransaction.id,
-                amount: Math.abs(finalAmount),
-                entry_type: entryType,
-                description: formData.description,
-              },
-              {
-                ledger_id: formData.ledger_id,
-                transaction_id: newTransaction.id,
-                amount: Math.abs(finalAmount),
-                entry_type: counterEntryType,
-                description: `${formData.is_income ? 'Income' : 'Expense'} offset`,
-              }
-            ]);
-
-          if (entryError) throw entryError;
-
-          // Balance updates are now handled automatically by database trigger
-        }
+        if (createError) throw createError;
 
         toast.success('Transaction created successfully');
       }
