@@ -19,36 +19,34 @@ export default function CollapsibleSection({
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
 
   return (
-    <div className="bg-white rounded-lg shadow overflow-hidden">
+    <div className="rounded-3xl border border-white/10 bg-white/90 text-slate-900 shadow-inner shadow-black/5 transition dark:border-white/5 dark:bg-ledger-slate/80 dark:text-white">
       <button
         onClick={() => setIsExpanded(!isExpanded)}
-        className="w-full px-6 py-4 flex items-center justify-between hover:bg-gray-50 transition-colors"
+        className="flex w-full items-center justify-between px-6 py-5 text-left transition hover:bg-black/5 dark:hover:bg-white/5"
       >
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-4">
           {icon && (
-            <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-primary-100 text-primary-600">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-ledger-purple/10 text-ledger-purple shadow-inner shadow-ledger-purple/20">
               {icon}
             </div>
           )}
           <div className="text-left">
-            <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
-            {description && (
-              <p className="text-sm text-gray-600 mt-0.5">{description}</p>
-            )}
+            <h2 className="text-xl font-semibold">{title}</h2>
+            {description && <p className="text-sm text-slate-500 dark:text-white/60">{description}</p>}
           </div>
         </div>
         <div className="flex items-center gap-2">
           {isExpanded ? (
-            <ChevronDown className="h-5 w-5 text-gray-500" />
+            <ChevronDown className="h-5 w-5 text-slate-500 dark:text-white/60" />
           ) : (
-            <ChevronRight className="h-5 w-5 text-gray-500" />
+            <ChevronRight className="h-5 w-5 text-slate-500 dark:text-white/60" />
           )}
         </div>
       </button>
 
       {isExpanded && (
-        <div className="border-t border-gray-200">
-          {children}
+        <div className="border-t border-white/10 bg-white/70 px-2 py-6 dark:border-white/5 dark:bg-ledger-slate/60">
+          <div className="px-4 sm:px-6">{children}</div>
         </div>
       )}
     </div>

@@ -217,6 +217,7 @@ export interface Database {
           created_by: string | null
           created_at: string
           updated_at: string
+          cost_type: 'fixed' | 'non_fixed'
         }
         Insert: {
           id?: string
@@ -228,6 +229,7 @@ export interface Database {
           created_by?: string | null
           created_at?: string
           updated_at?: string
+          cost_type?: 'fixed' | 'non_fixed'
         }
         Update: {
           id?: string
@@ -239,6 +241,7 @@ export interface Database {
           created_by?: string | null
           created_at?: string
           updated_at?: string
+          cost_type?: 'fixed' | 'non_fixed'
         }
       }
       transactions: {

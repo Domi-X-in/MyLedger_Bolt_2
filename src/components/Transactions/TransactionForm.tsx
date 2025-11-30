@@ -44,6 +44,9 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
   const [loading, setLoading] = useState(false);
 
   const selectedCurrency = currencies.find(currency => currency.code === formData.currency_code) || null;
+  const labelClass = 'mb-2 block text-sm font-medium text-slate-600 dark:text-white/70';
+  const inputClass =
+    'w-full rounded-2xl border border-white/30 bg-white/70 px-4 py-2 text-sm text-slate-900 placeholder:text-slate-400 shadow-inner shadow-black/5 focus:border-ledger-purple focus:outline-none focus:ring-2 focus:ring-ledger-purple/30 dark:border-white/10 dark:bg-white/5 dark:text-white dark:placeholder:text-white/40';
 
   useEffect(() => {
     fetchData();
@@ -156,219 +159,246 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between p-6 border-b border-gray-200 sticky top-0 bg-white">
-          <h2 className="text-xl font-semibold text-gray-900">{transaction ? 'Edit Transaction' : 'Add Transaction'}</h2>
-          <button
-            onClick={onClose}
-            className="p-1 hover:bg-gray-100 rounded-lg transition"
-          >
-            <X className="h-5 w-5 text-gray-500" />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          <div className="flex gap-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+      <div className="w-full max-w-2xl max-h-[90vh] overflow-hidden rounded-3xl border border-white/10 bg-white/95 text-slate-900 shadow-2xl shadow-black/40 dark:border-white/5 dark:bg-ledger-slate/90 dark:text-white">
+        <div className="flex h-full flex-col">
+          <div className="sticky top-0 flex items-center justify-between border-b border-white/20 bg-white/95 px-6 py-4 dark:border-white/5 dark:bg-ledger-slate/80">
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+              {transaction ? 'Edit Transaction' : 'Add Transaction'}
+            </h2>
             <button
-              type="button"
-              onClick={() => setFormData({ ...formData, is_income: true })}
-              className={`flex-1 py-3 rounded-lg font-semibold transition ${
-                formData.is_income
-                  ? 'bg-income-600 text-white'
-                  : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-              }`}
-            >
-              <div className="flex flex-col items-center">
-                <span>Income</span>
-                <span className={`text-[10px] mt-0.5 font-normal ${
-                  formData.is_income ? 'text-white/80' : 'text-gray-500'
-                }`}>Money is coming in</span>
-              </div>
-            </button>
-            <button
-              type="button"
-              onClick={() => setFormData({ ...formData, is_income: false })}
-              className={`flex-1 py-3 rounded-lg font-semibold transition ${
-                !formData.is_income
-                  ? 'bg-expense-600 text-white'
-                  : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-              }`}
-            >
-              <div className="flex flex-col items-center">
-                <span>Expense</span>
-                <span className={`text-[10px] mt-0.5 font-normal ${
-                  !formData.is_income ? 'text-white/80' : 'text-gray-500'
-                }`}>Money is going out</span>
-              </div>
-            </button>
-          </div>
-
-          <div>
-            <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-2">
-              Description *
-            </label>
-            <input
-              id="description"
-              type="text"
-              value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              required
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-              placeholder="e.g., Grocery shopping"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="amount" className="block text-sm font-medium text-gray-700 mb-2">
-              Amount *
-              {selectedCurrency && (
-                <span className="ml-2 text-xs text-gray-500">
-                  ({selectedCurrency.code})
-                </span>
-              )}
-            </label>
-            <div className="relative">
-              {selectedCurrency && (
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">
-                  {selectedCurrency.symbol}
-                </span>
-              )}
-              <input
-                id="amount"
-                type="number"
-                step="0.01"
-                value={formData.amount}
-                onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-                required
-                className={`w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent ${
-                  selectedCurrency ? 'pl-8' : ''
-                }`}
-                placeholder="0.00"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="currency_code" className="block text-sm font-medium text-gray-700 mb-2">
-              Currency *
-            </label>
-            <select
-              id="currency_code"
-              value={formData.currency_code}
-              onChange={(e) => setFormData({ ...formData, currency_code: e.target.value })}
-              required
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-            >
-              <option value="">Select a currency</option>
-              {currencies.map((currency) => (
-                <option key={currency.code} value={currency.code}>
-                  {currency.code} — {currency.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="transaction_date" className="block text-sm font-medium text-gray-700 mb-2">
-                Date *
-              </label>
-              <input
-                id="transaction_date"
-                type="date"
-                value={formData.transaction_date}
-                onChange={(e) => setFormData({ ...formData, transaction_date: e.target.value })}
-                required
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="transaction_time" className="block text-sm font-medium text-gray-700 mb-2">
-                Time *
-              </label>
-              <input
-                id="transaction_time"
-                type="time"
-                value={formData.transaction_time}
-                onChange={(e) => setFormData({ ...formData, transaction_time: e.target.value })}
-                required
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="ledger_id" className="block text-sm font-medium text-gray-700 mb-2">
-              Ledger *
-            </label>
-            <select
-              id="ledger_id"
-              value={formData.ledger_id}
-              onChange={(e) => setFormData({ ...formData, ledger_id: e.target.value })}
-              required
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-            >
-              <option value="">Select a ledger</option>
-              {ledgers.map((ledger) => (
-                <option key={ledger.id} value={ledger.id}>
-                  {ledger.name} ({ledger.currency_code})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="category_id" className="block text-sm font-medium text-gray-700 mb-2">
-              Category
-            </label>
-            <select
-              id="category_id"
-              value={formData.category_id}
-              onChange={(e) => setFormData({ ...formData, category_id: e.target.value })}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-            >
-              <option value="">None</option>
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="notes" className="block text-sm font-medium text-gray-700 mb-2">
-              Notes
-            </label>
-            <textarea
-              id="notes"
-              value={formData.notes}
-              onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-              rows={3}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-              placeholder="Optional notes..."
-            />
-          </div>
-
-          <div className="flex gap-3 pt-4">
-            <button
-              type="button"
               onClick={onClose}
-              className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition"
+              className="rounded-2xl p-2 text-slate-500 transition hover:bg-white/70 dark:text-white/70 dark:hover:bg-white/10"
             >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex-1 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {loading ? (transaction ? 'Updating...' : 'Creating...') : (transaction ? 'Update Transaction' : 'Create Transaction')}
+              <X className="h-5 w-5" />
             </button>
           </div>
-        </form>
+
+          <form onSubmit={handleSubmit} className="flex-1 space-y-5 overflow-y-auto px-6 py-6">
+            <div className="flex flex-col gap-4 sm:flex-row">
+              <button
+                type="button"
+                onClick={() => setFormData({ ...formData, is_income: true })}
+                className={`flex-1 rounded-2xl border px-4 py-3 text-sm font-semibold transition ${
+                  formData.is_income
+                    ? 'border-transparent bg-gradient-to-r from-income-500 to-income-600 text-white shadow-lg shadow-income-500/40'
+                    : 'border-white/30 bg-white/70 text-slate-600 hover:border-ledger-purple hover:text-ledger-purple dark:border-white/10 dark:bg-white/5 dark:text-white/70'
+                }`}
+              >
+                <div className="flex flex-col items-center">
+                  <span>Income</span>
+                  <span
+                    className={`mt-0.5 text-[11px] font-normal ${
+                      formData.is_income ? 'text-white/80' : 'text-slate-500 dark:text-white/60'
+                    }`}
+                  >
+                    Money is coming in
+                  </span>
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setFormData({ ...formData, is_income: false })}
+                className={`flex-1 rounded-2xl border px-4 py-3 text-sm font-semibold transition ${
+                  !formData.is_income
+                    ? 'border-transparent bg-gradient-to-r from-expense-500 to-expense-600 text-white shadow-lg shadow-expense-500/40'
+                    : 'border-white/30 bg-white/70 text-slate-600 hover:border-ledger-purple hover:text-ledger-purple dark:border-white/10 dark:bg-white/5 dark:text-white/70'
+                }`}
+              >
+                <div className="flex flex-col items-center">
+                  <span>Expense</span>
+                  <span
+                    className={`mt-0.5 text-[11px] font-normal ${
+                      !formData.is_income ? 'text-white/80' : 'text-slate-500 dark:text-white/60'
+                    }`}
+                  >
+                    Money is going out
+                  </span>
+                </div>
+              </button>
+            </div>
+
+            <div>
+              <label htmlFor="description" className={labelClass}>
+                Description *
+              </label>
+              <input
+                id="description"
+                type="text"
+                value={formData.description}
+                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                required
+                className={inputClass}
+                placeholder="e.g., Grocery shopping"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="amount" className={labelClass}>
+                Amount *
+                {selectedCurrency && (
+                  <span className="ml-2 text-xs text-slate-500 dark:text-white/60">({selectedCurrency.code})</span>
+                )}
+              </label>
+              <div className="relative">
+                {selectedCurrency && (
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-white/60">
+                    {selectedCurrency.symbol}
+                  </span>
+                )}
+                <input
+                  id="amount"
+                  type="number"
+                  step="0.01"
+                  value={formData.amount}
+                  onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
+                  required
+                  className={`${inputClass} ${selectedCurrency ? 'pl-9' : ''}`}
+                  placeholder="0.00"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="currency_code" className={labelClass}>
+                Currency *
+              </label>
+              <select
+                id="currency_code"
+                value={formData.currency_code}
+                onChange={(e) => setFormData({ ...formData, currency_code: e.target.value })}
+                required
+                className={inputClass}
+              >
+                <option value="">Select a currency</option>
+                {currencies.map((currency) => (
+                  <option key={currency.code} value={currency.code}>
+                    {currency.code} — {currency.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="transaction_date" className={labelClass}>
+                  Date *
+                </label>
+                <input
+                  id="transaction_date"
+                  type="date"
+                  value={formData.transaction_date}
+                  onChange={(e) => setFormData({ ...formData, transaction_date: e.target.value })}
+                  required
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="transaction_time" className={labelClass}>
+                  Time *
+                </label>
+                <input
+                  id="transaction_time"
+                  type="time"
+                  value={formData.transaction_time}
+                  onChange={(e) => setFormData({ ...formData, transaction_time: e.target.value })}
+                  required
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="ledger_id" className={labelClass}>
+                Ledger *
+              </label>
+              <select
+                id="ledger_id"
+                value={formData.ledger_id}
+                onChange={(e) => setFormData({ ...formData, ledger_id: e.target.value })}
+                required
+                className={inputClass}
+              >
+                <option value="">Select a ledger</option>
+                {ledgers.map((ledger) => (
+                  <option key={ledger.id} value={ledger.id}>
+                    {ledger.name} ({ledger.currency_code})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="transaction_type_id" className={labelClass}>
+                Type
+              </label>
+              <select
+                id="transaction_type_id"
+                value={formData.transaction_type_id}
+                onChange={(e) => setFormData({ ...formData, transaction_type_id: e.target.value })}
+                className={inputClass}
+              >
+                <option value="">None</option>
+                {transactionTypes.map((type) => (
+                  <option key={type.id} value={type.id}>
+                    {type.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="category_id" className={labelClass}>
+                Category
+              </label>
+              <select
+                id="category_id"
+                value={formData.category_id}
+                onChange={(e) => setFormData({ ...formData, category_id: e.target.value })}
+                className={inputClass}
+              >
+                <option value="">None</option>
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="notes" className={labelClass}>
+                Notes
+              </label>
+              <textarea
+                id="notes"
+                value={formData.notes}
+                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                rows={3}
+                className={`${inputClass} min-h-[96px] resize-none`}
+                placeholder="Optional notes..."
+              />
+            </div>
+
+            <div className="flex flex-col gap-3 pt-2 sm:flex-row">
+              <button
+                type="button"
+                onClick={onClose}
+                className="flex-1 rounded-2xl border border-white/30 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:border-ledger-purple hover:text-ledger-purple dark:border-white/10 dark:text-white/70"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={loading}
+                className="flex-1 rounded-2xl bg-gradient-to-r from-ledger-accent to-ledger-purple px-4 py-2 text-sm font-semibold text-white shadow-glow transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {loading ? (transaction ? 'Updating...' : 'Creating...') : transaction ? 'Update Transaction' : 'Create Transaction'}
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   );

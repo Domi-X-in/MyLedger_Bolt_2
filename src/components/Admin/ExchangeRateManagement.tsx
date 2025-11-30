@@ -167,16 +167,26 @@ export default function ExchangeRateManagement() {
   };
 
   if (loading) {
-    return <div className="text-center py-8">Loading exchange rates...</div>;
+    return (
+      <div className="rounded-3xl border border-white/10 bg-white/80 px-6 py-10 text-center text-slate-500 shadow-inner shadow-black/5 dark:border-white/5 dark:bg-ledger-slate/80 dark:text-white/70">
+        Loading exchange rates...
+      </div>
+    );
   }
 
+  const latestRates = getLatestRates();
+
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex justify-end items-center">
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/70 px-5 py-4 text-sm text-slate-500 shadow-inner shadow-black/5 dark:border-white/5 dark:bg-white/5 dark:text-white/60 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-xs uppercase tracking-[0.3em] text-ledger-purple">Exchange rates</p>
+          <p className="text-sm font-semibold text-slate-900 dark:text-white">{latestRates.length} tracked</p>
+        </div>
         {!showAddForm && (
           <button
             onClick={() => setShowAddForm(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-ledger-accent to-ledger-purple px-4 py-2 text-sm font-semibold text-white shadow-glow transition hover:opacity-90"
           >
             <Plus className="w-4 h-4" />
             Add Exchange Rate
@@ -185,24 +195,24 @@ export default function ExchangeRateManagement() {
       </div>
 
       {showAddForm && (
-        <div className="bg-white p-6 rounded-lg shadow-md border border-gray-200">
-          <h3 className="text-lg font-semibold mb-4">
+        <div className="rounded-3xl border border-white/10 bg-white/95 px-6 py-6 shadow-inner shadow-black/5 dark:border-white/5 dark:bg-ledger-slate/70">
+          <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
             {editingRate ? 'Edit Exchange Rate' : 'Add New Exchange Rate'}
           </h3>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="mb-1 block text-sm font-medium text-slate-600 dark:text-white/70">
                   From Currency
                 </label>
                 <select
                   value={formData.from_currency}
                   onChange={(e) => setFormData({ ...formData, from_currency: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full rounded-2xl border border-white/30 bg-white/70 px-4 py-2 text-sm text-slate-900 shadow-inner shadow-black/5 focus:border-ledger-purple focus:outline-none focus:ring-2 focus:ring-ledger-purple/40 dark:border-white/10 dark:bg-white/10 dark:text-white"
                   required
                 >
                   <option value="">Select currency</option>
-                  {currencies.map(currency => (
+                  {currencies.map((currency) => (
                     <option key={currency.code} value={currency.code}>
                       {currency.code} - {currency.name} ({currency.symbol})
                     </option>
@@ -211,24 +221,22 @@ export default function ExchangeRateManagement() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="mb-1 block text-sm font-medium text-slate-600 dark:text-white/70">
                   To Currency
                 </label>
                 <select
                   value={formData.to_currency}
                   onChange={(e) => setFormData({ ...formData, to_currency: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-gray-100"
+                  className="w-full rounded-2xl border border-white/30 bg-slate-100/80 px-4 py-2 text-sm text-slate-500 shadow-inner shadow-black/5 dark:border-white/10 dark:bg-white/5 dark:text-white/70"
                   disabled
                 >
                   <option value="USD">USD - US Dollar ($)</option>
                 </select>
-                <p className="text-xs text-gray-500 mt-1">
-                  All rates are converted to USD
-                </p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-white/60">All rates are converted to USD</p>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="mb-1 block text-sm font-medium text-slate-600 dark:text-white/70">
                   Exchange Rate
                 </label>
                 <input
@@ -237,39 +245,37 @@ export default function ExchangeRateManagement() {
                   value={formData.rate}
                   onChange={(e) => setFormData({ ...formData, rate: e.target.value })}
                   placeholder="e.g., 0.012 for INR"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full rounded-2xl border border-white/30 bg-white/70 px-4 py-2 text-sm text-slate-900 shadow-inner shadow-black/5 focus:border-ledger-purple focus:outline-none focus:ring-2 focus:ring-ledger-purple/40 dark:border-white/10 dark:bg-white/10 dark:text-white"
                   required
                 />
-                <p className="text-xs text-gray-500 mt-1">
-                  How many USD equals 1 unit of the from currency
-                </p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-white/60">1 unit of currency = X USD</p>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="mb-1 block text-sm font-medium text-slate-600 dark:text-white/70">
                   Effective Date
                 </label>
                 <input
                   type="date"
                   value={formData.effective_date}
                   onChange={(e) => setFormData({ ...formData, effective_date: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full rounded-2xl border border-white/30 bg-white/70 px-4 py-2 text-sm text-slate-900 shadow-inner shadow-black/5 focus:border-ledger-purple focus:outline-none focus:ring-2 focus:ring-ledger-purple/40 dark:border-white/10 dark:bg-white/10 dark:text-white"
                   required
                 />
               </div>
             </div>
 
-            <div className="flex justify-end gap-3">
+            <div className="flex flex-wrap justify-end gap-3">
               <button
                 type="button"
                 onClick={handleCancel}
-                className="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+                className="rounded-2xl border border-transparent px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 dark:text-white dark:hover:bg-white/10"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                className="rounded-2xl bg-gradient-to-r from-ledger-accent to-ledger-purple px-6 py-2 text-sm font-semibold text-white shadow-glow transition hover:opacity-90"
               >
                 {editingRate ? 'Update Rate' : 'Add Rate'}
               </button>
@@ -278,83 +284,76 @@ export default function ExchangeRateManagement() {
         </div>
       )}
 
-      <div className="bg-white rounded-lg shadow-md border border-gray-200 overflow-hidden">
-        <div className="px-6 py-4 border-b border-gray-200">
-          <h3 className="text-lg font-semibold text-gray-900">Current Exchange Rates</h3>
+      <div className="rounded-3xl border border-white/10 bg-white/95 shadow-inner shadow-black/5 dark:border-white/5 dark:bg-ledger-slate/70">
+        <div className="flex items-center justify-between border-b border-white/10 px-6 py-4 dark:border-white/5">
+          <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Current Exchange Rates</h3>
+          <p className="text-xs uppercase tracking-[0.3em] text-slate-400 dark:text-white/40">USD base</p>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-gray-50">
+        <div className="overflow-x-auto rounded-3xl">
+          <table className="min-w-full text-left text-sm text-slate-600 dark:text-white/70">
+            <thead className="bg-white/70 text-xs uppercase tracking-wide text-slate-500 dark:bg-white/5 dark:text-white/50">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Currency
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Rate (to USD)
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Effective Date
-                </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Actions
-                </th>
+                <th className="px-6 py-3 font-semibold">Currency</th>
+                <th className="px-6 py-3 font-semibold">Rate (to USD)</th>
+                <th className="px-6 py-3 font-semibold">Effective Date</th>
+                <th className="px-6 py-3 text-right font-semibold">Actions</th>
               </tr>
             </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {getLatestRates().map((rate) => (
-                <tr key={rate.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center">
-                      <div>
-                        <div className="text-sm font-medium text-gray-900">
-                          {rate.from_currency}
-                        </div>
-                        <div className="text-sm text-gray-500">
-                          {rate.from_currency_name}
-                        </div>
-                      </div>
-                    </div>
+            <tbody className="divide-y divide-white/40 dark:divide-white/10">
+              {latestRates.map((rate) => (
+                <tr key={rate.id} className="transition hover:bg-ledger-purple/5 dark:hover:bg-white/5">
+                  <td className="px-6 py-4">
+                    <div className="text-sm font-semibold text-slate-900 dark:text-white">{rate.from_currency}</div>
+                    <div className="text-xs text-slate-500 dark:text-white/60">{rate.from_currency_name}</div>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-900">
+                  <td className="px-6 py-4">
+                    <div className="text-sm text-slate-900 dark:text-white">
                       1 {rate.from_currency} = ${rate.rate.toFixed(6)} {rate.to_currency}
                     </div>
-                    <div className="text-xs text-gray-500">
+                    <div className="text-xs text-slate-500 dark:text-white/60">
                       $1 {rate.to_currency} = {(1 / rate.rate).toFixed(2)} {rate.from_currency}
                     </div>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  <td className="px-6 py-4 text-sm text-slate-500 dark:text-white/60">
                     {new Date(rate.effective_date).toLocaleDateString()}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                    <button
-                      onClick={() => handleEdit(rate)}
-                      className="text-blue-600 hover:text-blue-900 mr-4"
-                    >
-                      <Edit2 className="w-4 h-4 inline" />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(rate.id)}
-                      className="text-red-600 hover:text-red-900"
-                    >
-                      <Trash2 className="w-4 h-4 inline" />
-                    </button>
+                  <td className="px-6 py-4 text-right text-sm font-medium">
+                    <div className="flex justify-end gap-3">
+                      <button
+                        onClick={() => handleEdit(rate)}
+                        className="text-ledger-purple transition hover:text-ledger-accent"
+                      >
+                        <Edit2 className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(rate.id)}
+                        className="text-red-500 transition hover:text-red-700"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+
+        {latestRates.length === 0 && (
+          <div className="px-6 py-8 text-center text-sm text-slate-500 dark:text-white/60">
+            No exchange rates found. Add a rate to begin conversions.
+          </div>
+        )}
       </div>
 
-      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-        <h4 className="text-sm font-semibold text-blue-900 mb-2">How Exchange Rates Work</h4>
-        <ul className="text-sm text-blue-800 space-y-1 list-disc list-inside">
-          <li>All exchange rates are converted to USD as the base currency</li>
-          <li>Enter the rate as: 1 unit of your currency = X USD</li>
-          <li>Example: For INR at 83 to 1 USD, enter 0.012048 (1/83)</li>
-          <li>The system uses the most recent rate as of the transaction date</li>
-          <li>Historical rates are preserved for accurate reporting</li>
+      <div className="rounded-3xl border border-ledger-purple/30 bg-ledger-purple/10 px-6 py-4 text-sm text-ledger-purple dark:border-white/10 dark:bg-ledger-purple/5 dark:text-white/80">
+        <h4 className="text-base font-semibold">How Exchange Rates Work</h4>
+        <ul className="mt-2 space-y-1 text-slate-600 dark:text-white/80">
+          <li>All exchange rates use USD as the base currency.</li>
+          <li>Enter the rate as: <span className="font-semibold">1 unit of currency = X USD</span>.</li>
+          <li>Example: For INR at 83 to 1 USD, enter <span className="font-mono">0.012048</span>.</li>
+          <li>The most recent rate by effective date powers reporting.</li>
+          <li>Historical rates stay available for audits.</li>
         </ul>
       </div>
     </div>

@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import { Database } from '../../lib/database.types';
 
 type Ledger = Database['public']['Tables']['ledgers']['Row'];
+type Category = Database['public']['Tables']['transaction_categories']['Row'];
 
 interface FilterModalProps {
   isOpen: boolean;
@@ -11,6 +12,13 @@ interface FilterModalProps {
   onLedgerChange: (ledgerId: string) => void;
   filter: 'all' | 'income' | 'expense';
   onFilterChange: (filter: 'all' | 'income' | 'expense') => void;
+  categories: Category[];
+  selectedCategory: string;
+  onCategoryChange: (categoryId: string) => void;
+  startDate: string;
+  endDate: string;
+  onStartDateChange: (value: string) => void;
+  onEndDateChange: (value: string) => void;
   isMobile?: boolean;
 }
 
@@ -22,6 +30,13 @@ export default function FilterModal({
   onLedgerChange,
   filter,
   onFilterChange,
+  categories,
+  selectedCategory,
+  onCategoryChange,
+  startDate,
+  endDate,
+  onStartDateChange,
+  onEndDateChange,
   isMobile = false,
 }: FilterModalProps) {
   if (!isOpen) return null;
@@ -31,6 +46,26 @@ export default function FilterModal({
     if (isMobile) {
       onClose();
     }
+  };
+
+  const handleCategoryChange = (categoryId: string) => {
+    onCategoryChange(categoryId);
+    if (isMobile) {
+      onClose();
+    }
+  };
+
+  const handleDateChange = (value: string, type: 'start' | 'end') => {
+    if (type === 'start') {
+      onStartDateChange(value);
+    } else {
+      onEndDateChange(value);
+    }
+  };
+
+  const handleClearDates = () => {
+    onStartDateChange('');
+    onEndDateChange('');
   };
 
   const handleApply = () => {
@@ -91,6 +126,57 @@ export default function FilterModal({
               >
                 Expenses
               </button>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-3">
+              Category
+            </label>
+            <select
+              value={selectedCategory}
+              onChange={(e) => handleCategoryChange(e.target.value)}
+              className="w-full rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700 shadow-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-200"
+            >
+              <option value="all">All Categories</option>
+              <option value="uncategorized">Uncategorized</option>
+              {categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-3">
+              Transaction Date
+            </label>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <input
+                type="date"
+                value={startDate}
+                max={endDate || undefined}
+                onChange={(e) => handleDateChange(e.target.value, 'start')}
+                className="flex-1 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700 shadow-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-200"
+              />
+              <span className="text-center text-sm text-gray-500 sm:px-2">to</span>
+              <input
+                type="date"
+                value={endDate}
+                min={startDate || undefined}
+                onChange={(e) => handleDateChange(e.target.value, 'end')}
+                className="flex-1 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700 shadow-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-200"
+              />
+              {(startDate || endDate) && (
+                <button
+                  type="button"
+                  onClick={handleClearDates}
+                  className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-100"
+                >
+                  Clear
+                </button>
+              )}
             </div>
           </div>
 

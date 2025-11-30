@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Database } from '../../lib/database.types';
-import { Wallet, Plus, CreditCard as Edit, Archive, Users, Eye, Trash2, Share2 } from 'lucide-react';
+import { Wallet, Plus, CreditCard as Edit, Archive, Users, Trash2, Share2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 type Ledger = Database['public']['Tables']['ledgers']['Row'];
@@ -139,43 +139,47 @@ export default function LedgerList({ onEdit, onNew, onShare }: LedgerListProps) 
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+      <div className="rounded-3xl border border-white/10 bg-white/80 px-6 py-12 text-center text-slate-500 shadow-inner shadow-black/5 dark:border-white/5 dark:bg-ledger-slate/80 dark:text-white/70">
+        Syncing ledgers...
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => setShowArchived(!showArchived)}
-            className={`px-4 py-2 rounded-lg font-medium transition ${
-              showArchived
-                ? 'bg-gray-600 text-white'
-                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-            }`}
-          >
-            {showArchived ? 'Show Active' : 'Show Archived'}
-          </button>
+      <div className="rounded-3xl border border-white/10 bg-white/75 px-5 py-4 shadow-inner shadow-black/5 dark:border-white/5 dark:bg-white/5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <p className="text-xs uppercase tracking-[0.3em] text-ledger-purple">Ledger visibility</p>
+            <p className="text-sm font-semibold text-slate-900 dark:text-white">
+              {showArchived ? 'Viewing archived ledgers' : 'Viewing active ledgers'}
+            </p>
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
+            <button
+              onClick={() => setShowArchived(!showArchived)}
+              className="inline-flex items-center gap-2 rounded-2xl border border-white/20 bg-white/70 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:border-ledger-purple hover:text-ledger-purple dark:border-white/10 dark:bg-white/5 dark:text-white/80 dark:hover:text-ledger-purple"
+            >
+              {showArchived ? 'Show active ledgers' : 'Show archived ledgers'}
+            </button>
+            <button
+              onClick={onNew}
+              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-ledger-accent px-5 py-2.5 text-sm font-semibold text-white shadow-glow transition hover:opacity-90"
+            >
+              <Plus size={16} />
+              New Ledger
+            </button>
+          </div>
         </div>
-        <button
-          onClick={onNew}
-          className="inline-flex items-center px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg transition"
-        >
-          <Plus className="h-5 w-5 mr-2" />
-          New Ledger
-        </button>
       </div>
 
       {ledgers.length === 0 ? (
-        <div className="bg-white rounded-lg shadow p-12 text-center">
-          <Wallet className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-gray-900 mb-2">
+        <div className="rounded-3xl border border-dashed border-ledger-purple/40 bg-white/90 p-10 text-center text-slate-600 shadow-inner shadow-black/5 dark:border-white/20 dark:bg-ledger-slate/70 dark:text-white/70">
+          <Wallet className="mx-auto mb-4 h-16 w-16 text-ledger-purple" />
+          <h3 className="mb-2 text-xl font-semibold text-slate-900 dark:text-white">
             {showArchived ? 'No archived ledgers' : 'No ledgers yet'}
           </h3>
-          <p className="text-gray-600 mb-6">
+          <p className="mb-6 text-sm">
             {showArchived
               ? 'You have no archived ledgers.'
               : 'Create your first ledger to start tracking your finances.'}
@@ -183,59 +187,62 @@ export default function LedgerList({ onEdit, onNew, onShare }: LedgerListProps) 
           {!showArchived && (
             <button
               onClick={onNew}
-              className="inline-flex items-center px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg transition"
+              className="inline-flex items-center gap-2 rounded-2xl bg-ledger-accent px-5 py-3 text-sm font-semibold text-white shadow-glow transition hover:opacity-90"
             >
-              <Plus className="h-5 w-5 mr-2" />
+              <Plus className="h-5 w-5" />
               Create Ledger
             </button>
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
           {ledgers.map((ledger) => (
             <div
               key={ledger.id}
-              className={`bg-white rounded-lg shadow hover:shadow-lg transition p-6 ${
+              className={`rounded-3xl border border-white/10 bg-white/95 p-6 text-slate-900 shadow-inner shadow-black/5 transition hover:-translate-y-0.5 hover:shadow-black/10 dark:border-white/5 dark:bg-ledger-slate/80 dark:text-white ${
                 ledger.is_archived ? 'opacity-75' : ''
               }`}
             >
               <div className="flex items-start justify-between mb-4">
                 <div className="flex items-center">
-                  <div className={`p-3 rounded-full ${
-                    ledger.is_archived ? 'bg-gray-100' : 'bg-primary-100'
-                  }`}>
-                    <Wallet className={`h-6 w-6 ${
-                      ledger.is_archived ? 'text-gray-600' : 'text-primary-600'
-                    }`} />
+                  <div
+                    className={`rounded-2xl p-3 ${
+                      ledger.is_archived ? 'bg-slate-200/60 text-slate-500' : 'bg-ledger-purple/10 text-ledger-purple'
+                    }`}
+                  >
+                    <Wallet className="h-5 w-5" />
                   </div>
                   <div className="ml-4">
-                    <h3 className="text-lg font-semibold text-gray-900">{ledger.name}</h3>
-                    <p className="text-sm text-gray-500">{ledger.ledger_type}</p>
+                    <h3 className="text-lg font-semibold">{ledger.name}</h3>
+                    <p className="text-sm text-slate-500">{ledger.ledger_type}</p>
                   </div>
                 </div>
               </div>
 
               {ledger.description && (
-                <p className="text-sm text-gray-600 mb-4 line-clamp-2">{ledger.description}</p>
+                <p className="mb-4 line-clamp-2 text-sm text-slate-500">{ledger.description}</p>
               )}
 
               <div className="mb-4">
-                <div className="text-sm text-gray-600">Current Balance</div>
-                <div className={`text-2xl font-bold ${
-                  ledger.balance >= 0 ? 'text-income-600' : 'text-expense-600'
-                }`}>
+                <div className="text-xs uppercase tracking-[0.2em] text-slate-500">Current balance</div>
+                <div
+                  className={`mt-1 text-3xl font-semibold ${
+                    ledger.balance >= 0 ? 'text-income-500' : 'text-expense-500'
+                  }`}
+                >
                   ${Math.abs(ledger.balance).toLocaleString('en-US', {
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
                   })}
                 </div>
+                <p className="text-xs text-slate-500">{ledger.currency_code}</p>
               </div>
 
-              <div className="flex items-center justify-between pt-4 border-t border-gray-200">
-                <div className="flex gap-2">
+              <div className="flex items-center justify-between border-t border-white/10 pt-4 text-sm">
+                <div className="flex flex-wrap gap-2">
                   <button
                     onClick={() => onEdit(ledger)}
-                    className="p-2 text-gray-600 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition"
+                    className="rounded-2xl border border-white/20 p-2 text-slate-500 transition hover:border-ledger-purple hover:text-ledger-purple dark:border-white/10 dark:text-white/70"
                     title="Edit"
                   >
                     <Edit className="h-4 w-4" />
@@ -243,7 +250,7 @@ export default function LedgerList({ onEdit, onNew, onShare }: LedgerListProps) 
                   {!showArchived && (
                     <button
                       onClick={() => onShare(ledger)}
-                      className="p-2 text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition"
+                      className="rounded-2xl border border-white/20 p-2 text-slate-500 transition hover:border-blue-500 hover:text-blue-500 dark:border-white/10 dark:text-white/70"
                       title="Share"
                     >
                       <Share2 className="h-4 w-4" />
@@ -251,7 +258,7 @@ export default function LedgerList({ onEdit, onNew, onShare }: LedgerListProps) 
                   )}
                   <button
                     onClick={() => handleArchive(ledger)}
-                    className="p-2 text-gray-600 hover:text-warning-600 hover:bg-warning-50 rounded-lg transition"
+                    className="rounded-2xl border border-white/20 p-2 text-slate-500 transition hover:border-amber-500 hover:text-amber-500 dark:border-white/10 dark:text-white/70"
                     title={ledger.is_archived ? 'Restore' : 'Archive'}
                   >
                     <Archive className="h-4 w-4" />
@@ -259,19 +266,25 @@ export default function LedgerList({ onEdit, onNew, onShare }: LedgerListProps) 
                   {showArchived && (
                     <button
                       onClick={() => handleDelete(ledger)}
-                      className="p-2 text-gray-600 hover:text-expense-600 hover:bg-expense-50 rounded-lg transition"
+                      className="rounded-2xl border border-white/20 p-2 text-slate-500 transition hover:border-red-500 hover:text-red-500 dark:border-white/10 dark:text-white/70"
                       title="Delete"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
                   )}
                 </div>
-                <div className="flex items-center gap-1 text-sm text-gray-500">
+                <div className="flex items-center gap-2 text-xs text-slate-500">
                   {ledger.is_shared && (
-                    <Users className="h-4 w-4" title="Shared ledger" />
+                    <span className="inline-flex items-center gap-1 rounded-full bg-ledger-purple/10 px-2 py-1 text-ledger-purple">
+                      <Users className="h-3.5 w-3.5" />
+                      Shared
+                    </span>
                   )}
                   {ledger.is_archived && (
-                    <Archive className="h-4 w-4" title="Archived" />
+                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-200/60 px-2 py-1 text-slate-600 dark:bg-white/10 dark:text-white/70">
+                      <Archive className="h-3.5 w-3.5" />
+                      Archived
+                    </span>
                   )}
                 </div>
               </div>

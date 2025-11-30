@@ -407,31 +407,31 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
       <div className="flex flex-wrap gap-2">
         <button
           onClick={handleDownloadTemplate}
-          className="inline-flex items-center px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium rounded-lg transition text-sm"
-          title="Download Template"
+          className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-ledger-accent to-ledger-purple px-4 py-2 text-xs font-semibold text-white shadow-glow transition hover:opacity-90"
+          title="Download CSV Template"
         >
-          <FileText className="h-4 w-4 sm:mr-2" />
-          <span className="hidden sm:inline">Download Template</span>
+          <FileText className="h-4 w-4" />
+          <span>CSV Template</span>
         </button>
 
         <button
           onClick={() => fileInputRef.current?.click()}
           disabled={importing}
-          className="inline-flex items-center px-3 py-2 bg-income-600 hover:bg-income-700 text-white font-medium rounded-lg transition disabled:opacity-50 text-sm"
-          title={importing ? 'Importing...' : 'Import CSV'}
+          className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-ledger-accent to-ledger-purple px-4 py-2 text-xs font-semibold text-white shadow-glow transition hover:opacity-90 disabled:opacity-50"
+          title={importing ? 'Importing...' : 'Import CSV'} 
         >
-          <Upload className="h-4 w-4 sm:mr-2" />
-          <span className="hidden sm:inline">{importing ? 'Importing...' : 'Import CSV'}</span>
+          <Upload className="h-4 w-4" />
+          <span>{importing ? 'Importing...' : 'CSV'}</span>
         </button>
 
         <button
           onClick={handleExport}
           disabled={exporting}
-          className="inline-flex items-center px-3 py-2 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-lg transition disabled:opacity-50 text-sm"
+          className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-ledger-accent to-ledger-purple px-4 py-2 text-xs font-semibold text-white shadow-glow transition hover:opacity-90 disabled:opacity-50"
           title={exporting ? 'Exporting...' : 'Export CSV'}
         >
-          <Download className="h-4 w-4 sm:mr-2" />
-          <span className="hidden sm:inline">{exporting ? 'Exporting...' : 'Export CSV'}</span>
+          <Download className="h-4 w-4" />
+          <span>{exporting ? 'Exporting...' : 'CSV'}</span>
         </button>
 
         <input

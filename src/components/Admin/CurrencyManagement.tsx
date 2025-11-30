@@ -129,16 +129,24 @@ export default function CurrencyManagement() {
   };
 
   if (loading) {
-    return <div className="text-center py-8">Loading currencies...</div>;
+    return (
+      <div className="rounded-3xl border border-white/10 bg-white/80 px-6 py-10 text-center text-slate-500 shadow-inner shadow-black/5 dark:border-white/5 dark:bg-ledger-slate/80 dark:text-white/70">
+        Loading currencies...
+      </div>
+    );
   }
 
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex justify-end items-center">
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/70 px-5 py-4 text-sm text-slate-500 shadow-inner shadow-black/5 dark:border-white/5 dark:bg-white/5 dark:text-white/60 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-xs uppercase tracking-[0.3em] text-ledger-purple">Currencies</p>
+          <p className="text-sm font-semibold text-slate-900 dark:text-white">{currencies.length} active</p>
+        </div>
         {!showAddForm && (
           <button
             onClick={() => setShowAddForm(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-ledger-accent to-ledger-purple px-4 py-2 text-sm font-semibold text-white shadow-glow transition hover:opacity-90"
           >
             <Plus className="w-4 h-4" />
             Add Currency
@@ -147,14 +155,14 @@ export default function CurrencyManagement() {
       </div>
 
       {showAddForm && (
-        <div className="bg-white p-6 rounded-lg shadow-md border border-gray-200">
-          <h3 className="text-lg font-semibold mb-4">
+        <div className="rounded-3xl border border-white/10 bg-white/95 px-6 py-6 shadow-inner shadow-black/5 dark:border-white/5 dark:bg-ledger-slate/70">
+          <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
             {editingCurrency ? 'Edit Currency' : 'Add New Currency'}
           </h3>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="mb-1 block text-sm font-medium text-slate-600 dark:text-white/70">
                   Currency Code *
                 </label>
                 <input
@@ -163,17 +171,15 @@ export default function CurrencyManagement() {
                   onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
                   placeholder="SAR"
                   maxLength={3}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent uppercase"
+                  className="w-full rounded-2xl border border-white/30 bg-white/70 px-4 py-2 text-sm uppercase text-slate-900 shadow-inner shadow-black/5 focus:border-ledger-purple focus:outline-none focus:ring-2 focus:ring-ledger-purple/40 dark:border-white/10 dark:bg-white/10 dark:text-white"
                   disabled={!!editingCurrency}
                   required
                 />
-                <p className="text-xs text-gray-500 mt-1">
-                  3-letter ISO code (e.g., SAR, CHF)
-                </p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-white/60">3-letter ISO code (e.g., SAR, CHF)</p>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="mb-1 block text-sm font-medium text-slate-600 dark:text-white/70">
                   Currency Name *
                 </label>
                 <input
@@ -181,13 +187,13 @@ export default function CurrencyManagement() {
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   placeholder="Saudi Riyal"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full rounded-2xl border border-white/30 bg-white/70 px-4 py-2 text-sm text-slate-900 shadow-inner shadow-black/5 focus:border-ledger-purple focus:outline-none focus:ring-2 focus:ring-ledger-purple/40 dark:border-white/10 dark:bg-white/10 dark:text-white"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="mb-1 block text-sm font-medium text-slate-600 dark:text-white/70">
                   Symbol *
                 </label>
                 <input
@@ -195,23 +201,23 @@ export default function CurrencyManagement() {
                   value={formData.symbol}
                   onChange={(e) => setFormData({ ...formData, symbol: e.target.value })}
                   placeholder="﷼ or SR"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full rounded-2xl border border-white/30 bg-white/70 px-4 py-2 text-sm text-slate-900 shadow-inner shadow-black/5 focus:border-ledger-purple focus:outline-none focus:ring-2 focus:ring-ledger-purple/40 dark:border-white/10 dark:bg-white/10 dark:text-white"
                   required
                 />
               </div>
             </div>
 
-            <div className="flex justify-end gap-3">
+            <div className="flex flex-wrap justify-end gap-3">
               <button
                 type="button"
                 onClick={handleCancel}
-                className="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+                className="rounded-2xl border border-transparent px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 dark:text-white dark:hover:bg-white/10"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                className="rounded-2xl bg-gradient-to-r from-ledger-accent to-ledger-purple px-6 py-2 text-sm font-semibold text-white shadow-glow transition hover:opacity-90"
               >
                 {editingCurrency ? 'Update Currency' : 'Add Currency'}
               </button>
@@ -220,83 +226,79 @@ export default function CurrencyManagement() {
         </div>
       )}
 
-      <div className="bg-white rounded-lg shadow-md border border-gray-200 overflow-hidden">
-        <div className="px-6 py-4 border-b border-gray-200">
-          <h3 className="text-lg font-semibold text-gray-900">Available Currencies</h3>
+      <div className="rounded-3xl border border-white/10 bg-white/95 shadow-inner shadow-black/5 dark:border-white/5 dark:bg-ledger-slate/70">
+        <div className="flex items-center justify-between border-b border-white/10 px-6 py-4 dark:border-white/5">
+          <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Available Currencies</h3>
+          <p className="text-xs uppercase tracking-[0.3em] text-slate-400 dark:text-white/40">Sorted by code</p>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-gray-50">
+        <div className="overflow-x-auto rounded-3xl">
+          <table className="min-w-full text-left text-sm text-slate-600 dark:text-white/70">
+            <thead className="bg-white/70 text-xs uppercase tracking-wide text-slate-500 dark:bg-white/5 dark:text-white/50">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Code
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Name
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Symbol
-                </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Actions
-                </th>
+                <th className="px-6 py-3 font-semibold">Code</th>
+                <th className="px-6 py-3 font-semibold">Name</th>
+                <th className="px-6 py-3 font-semibold">Symbol</th>
+                <th className="px-6 py-3 text-right font-semibold">Actions</th>
               </tr>
             </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
+            <tbody className="divide-y divide-white/40 dark:divide-white/10">
               {currencies.map((currency) => (
-                <tr key={currency.code} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm font-semibold text-gray-900">
-                      {currency.code}
+                <tr key={currency.code} className="transition hover:bg-ledger-purple/5 dark:hover:bg-white/5">
+                  <td className="px-6 py-4 font-semibold text-slate-900 dark:text-white">{currency.code}</td>
+                  <td className="px-6 py-4 text-slate-600 dark:text-white/70">{currency.name}</td>
+                  <td className="px-6 py-4 text-slate-600 dark:text-white/70">{currency.symbol}</td>
+                  <td className="px-6 py-4 text-right text-sm font-medium">
+                    <div className="flex justify-end gap-3">
+                      <button
+                        onClick={() => handleEdit(currency)}
+                        className="text-ledger-purple transition hover:text-ledger-accent"
+                        title="Edit currency"
+                      >
+                        <Edit2 className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(currency.code)}
+                        className="text-red-500 transition hover:text-red-700"
+                        title="Delete currency"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
                     </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-900">
-                      {currency.name}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-900">
-                      {currency.symbol}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                    <button
-                      onClick={() => handleEdit(currency)}
-                      className="text-blue-600 hover:text-blue-900 mr-4"
-                      title="Edit currency"
-                    >
-                      <Edit2 className="w-4 h-4 inline" />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(currency.code)}
-                      className="text-red-600 hover:text-red-900"
-                      title="Delete currency"
-                    >
-                      <Trash2 className="w-4 h-4 inline" />
-                    </button>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          {currencies.length === 0 && (
-            <div className="text-center py-8 text-gray-500">
-              No currencies found. Add your first currency to get started.
-            </div>
-          )}
         </div>
+
+        {currencies.length === 0 && (
+          <div className="px-6 py-8 text-center text-sm text-slate-500 dark:text-white/60">
+            No currencies found. Add your first currency to get started.
+          </div>
+        )}
       </div>
 
-      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-        <h4 className="text-sm font-semibold text-blue-900 mb-2">Common Currencies</h4>
-        <div className="text-sm text-blue-800 space-y-1">
-          <p><strong>SAR</strong> - Saudi Riyal (﷼ or SR)</p>
-          <p><strong>CHF</strong> - Swiss Franc (CHF or Fr.)</p>
-          <p><strong>AED</strong> - UAE Dirham (د.إ or AED)</p>
-          <p><strong>CNY</strong> - Chinese Yuan (¥)</p>
-          <p><strong>SGD</strong> - Singapore Dollar (S$)</p>
-          <p className="mt-2 text-xs">After adding a currency, remember to add its exchange rate in the Exchange Rate Management section below.</p>
+      <div className="rounded-3xl border border-ledger-purple/30 bg-ledger-purple/10 px-6 py-4 text-sm text-ledger-purple dark:border-white/10 dark:bg-ledger-purple/5 dark:text-white/80">
+        <h4 className="text-base font-semibold">Common Currencies</h4>
+        <div className="mt-2 space-y-1">
+          <p>
+            <strong>SAR</strong> - Saudi Riyal (﷼ or SR)
+          </p>
+          <p>
+            <strong>CHF</strong> - Swiss Franc (CHF or Fr.)
+          </p>
+          <p>
+            <strong>AED</strong> - UAE Dirham (د.إ or AED)
+          </p>
+          <p>
+            <strong>CNY</strong> - Chinese Yuan (¥)
+          </p>
+          <p>
+            <strong>SGD</strong> - Singapore Dollar (S$)
+          </p>
+          <p className="mt-2 text-xs text-slate-500 dark:text-white/60">
+            After adding a currency, remember to add its exchange rate in the Exchange Rate Management section.
+          </p>
         </div>
       </div>
     </div>

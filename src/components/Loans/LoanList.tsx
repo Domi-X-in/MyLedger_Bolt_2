@@ -204,8 +204,8 @@ export default function LoanList({ initialLedgerId, highlightPayment = false }: 
 
   if (loading) {
     return (
-      <div className="bg-white rounded-lg shadow p-8 text-center">
-        <p className="text-gray-600">Loading loans...</p>
+      <div className="rounded-3xl border border-white/10 bg-white/80 px-6 py-12 text-center text-slate-500 shadow-inner shadow-black/5 dark:border-white/5 dark:bg-ledger-slate/80 dark:text-white/70">
+        Loading loans...
       </div>
     );
   }
@@ -225,79 +225,77 @@ export default function LoanList({ initialLedgerId, highlightPayment = false }: 
 
       <div className="space-y-4">
         {highlightPayment && (
-          <div className="bg-income-50 border border-income-200 rounded-lg p-4">
-            <p className="text-income-800 font-medium">
-              Select a loan below to make a payment
-            </p>
+          <div className="rounded-3xl border border-ledger-purple/30 bg-ledger-purple/10 px-4 py-3 text-sm text-ledger-purple dark:border-white/20 dark:bg-ledger-purple/5">
+            Select a loan below to make a payment
           </div>
         )}
 
-        <div className="flex gap-2 overflow-x-auto">
-        {['all', 'pending', 'approved', 'active', 'completed'].map((status) => (
-          <button
-            key={status}
-            onClick={() => setFilter(status as any)}
-            className={`px-4 py-2 rounded-lg font-medium transition whitespace-nowrap ${
-              filter === status
-                ? 'bg-primary-600 text-white'
-                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-            }`}
-          >
-            {status.charAt(0).toUpperCase() + status.slice(1)}
-          </button>
-        ))}
-      </div>
+        <div className="flex gap-2 overflow-x-auto rounded-3xl border border-white/10 bg-white/90 px-4 py-3 shadow-inner shadow-black/5 dark:border-white/5 dark:bg-ledger-slate/70">
+          {['all', 'pending', 'approved', 'active', 'completed'].map((status) => (
+            <button
+              key={status}
+              onClick={() => setFilter(status as any)}
+              className={`rounded-2xl px-4 py-2 text-xs font-semibold uppercase tracking-wide transition ${
+                filter === status
+                  ? 'bg-gradient-to-r from-ledger-accent to-ledger-purple text-white shadow-glow'
+                  : 'text-slate-500 hover:text-ledger-purple dark:text-white/70'
+              }`}
+            >
+              {status.charAt(0).toUpperCase() + status.slice(1)}
+            </button>
+          ))}
+        </div>
 
       {loans.length === 0 ? (
-        <div className="bg-white rounded-lg shadow p-8 text-center">
-          <p className="text-gray-600">No loans found</p>
+        <div className="rounded-3xl border border-dashed border-ledger-purple/30 bg-white/90 px-6 py-12 text-center shadow-inner shadow-black/5 dark:border-white/20 dark:bg-ledger-slate/70">
+          <p className="text-slate-500 dark:text-white/70">No loans found</p>
         </div>
       ) : (
         <div className="grid gap-4">
           {loans.map((loan) => (
-            <div key={loan.id} className="bg-white rounded-lg shadow hover:shadow-md transition p-6">
+            <div key={loan.id} className="rounded-3xl border border-white/10 bg-white/95 p-6 shadow-inner shadow-black/5 transition hover:-translate-y-0.5 hover:shadow-black/10 dark:border-white/5 dark:bg-ledger-slate/80">
               <div className="flex items-start justify-between mb-4">
                 <div className="flex-1">
                   <div className="flex items-center gap-3 mb-2">
-                    <h3 className="text-lg font-semibold text-gray-900">
+                    <h3 className="text-lg font-semibold">
                       ${parseFloat(loan.amount as any).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </h3>
                     {getStatusBadge(loan.status)}
                   </div>
-                  <p className="text-sm text-gray-600">
+                  <p className="text-sm text-slate-500 dark:text-white/70">
                     From: <span className="font-medium">{loan.from_ledger.name}</span> → To: <span className="font-medium">{loan.to_ledger.name}</span>
                   </p>
                   {loan.description && (
-                    <p className="text-sm text-gray-600 mt-1">{loan.description}</p>
+                    <p className="text-sm text-slate-500 dark:text-white/70 mt-1">{loan.description}</p>
                   )}
                 </div>
               </div>
 
               {(loan.status === 'approved' || loan.status === 'active' || loan.status === 'completed') && (
-                <div className="mb-4 p-4 bg-gradient-to-r from-blue-50 to-blue-100 rounded-lg border border-blue-200">
-                  <div className="flex items-center justify-center text-sm font-mono">
-                    <span className="font-semibold text-blue-900">
+                <div className="mb-4 rounded-2xl border border-white/10 bg-white/70 px-4 py-3 text-sm text-slate-700 shadow-inner shadow-black/5 dark:border-white/5 dark:bg-white/10 dark:text-white/80">
+                  <div className="flex flex-wrap items-center justify-center gap-2 font-mono">
+                    <span className="font-semibold text-ledger-purple">
                       ${loan.remainingBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
-                    <span className="mx-2 text-blue-700">=</span>
-                    <span className="text-blue-800">
+                    <span className="mx-2 text-slate-500">=</span>
+                    <span>
                       ${parseFloat(loan.amount as any).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                     {Number(loan.interest_rate) > 0 && (
                       <>
-                        <span className="mx-2 text-blue-700">+</span>
-                        <span className="text-blue-800">
+                        <span className="mx-2 text-slate-500">+</span>
+                        <span>
                           ${(parseFloat(loan.amount as any) * (Number(loan.interest_rate) / 100)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </span>
-                        <span className="mx-1 text-xs text-blue-600">({loan.interest_rate}%)</span>
+                        <span className="mx-1 text-xs text-slate-500">({loan.interest_rate}%)</span>
                       </>
                     )}
-                    <span className="mx-2 text-blue-700">−</span>
-                    <span className="text-blue-800">
+                    <span className="mx-2 text-slate-500">−</span>
+                    <span>
                       ${loan.totalPaid.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
-                  <div className="flex items-center justify-center gap-4 mt-2 text-xs text-blue-700">
+                  <div className="mt-2 flex items-center justify-center gap-3 text-xs text-slate-500 dark:text-white/70">
                     <span>Remaining Balance</span>
                     <span>=</span>
                     <span>Loan Amount</span>
@@ -313,31 +311,31 @@ export default function LoanList({ initialLedgerId, highlightPayment = false }: 
                 </div>
               )}
 
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 py-4 border-t border-gray-100">
+              <div className="grid grid-cols-2 gap-4 border-t border-white/10 py-4 text-sm text-slate-500 dark:text-white/70 md:grid-cols-4">
                 <div>
-                  <p className="text-xs text-gray-500 mb-1">Type</p>
-                  <p className="text-sm font-medium text-gray-900">{loan.loan_type}</p>
+                  <p className="text-xs uppercase tracking-wide">Type</p>
+                  <p className="font-semibold text-slate-900 dark:text-white">{loan.loan_type}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-gray-500 mb-1">Interest Rate</p>
-                  <p className="text-sm font-medium text-gray-900">{loan.interest_rate}%</p>
+                  <p className="text-xs uppercase tracking-wide">Interest Rate</p>
+                  <p className="font-semibold text-slate-900 dark:text-white">{loan.interest_rate}%</p>
                 </div>
                 <div>
-                  <p className="text-xs text-gray-500 mb-1">Due Date</p>
-                  <p className="text-sm font-medium text-gray-900">
+                  <p className="text-xs uppercase tracking-wide">Due Date</p>
+                  <p className="font-semibold text-slate-900 dark:text-white">
                     {loan.due_date ? format(new Date(loan.due_date), 'MMM dd, yyyy') : 'N/A'}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-gray-500 mb-1">Requested</p>
-                  <p className="text-sm font-medium text-gray-900">
+                  <p className="text-xs uppercase tracking-wide">Requested</p>
+                  <p className="font-semibold text-slate-900 dark:text-white">
                     {format(new Date(loan.requested_at), 'MMM dd, yyyy')}
                   </p>
                 </div>
               </div>
 
               {loan.status === 'pending' && (
-                <div className="flex gap-2 pt-4 border-t border-gray-100">
+                <div className="flex gap-2 border-t border-white/10 pt-4">
                   <button
                     onClick={() => handleApprove(loan.id)}
                     className="flex-1 inline-flex items-center justify-center px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg transition"
@@ -356,7 +354,7 @@ export default function LoanList({ initialLedgerId, highlightPayment = false }: 
               )}
 
               {(loan.status === 'approved' || loan.status === 'active') && (
-                <div className="flex gap-2 pt-4 border-t border-gray-100">
+                <div className="flex gap-2 border-t border-white/10 pt-4">
                   <button
                     onClick={() => setPaymentLoan(loan)}
                     className="flex-1 inline-flex items-center justify-center px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-lg transition"
@@ -368,17 +366,17 @@ export default function LoanList({ initialLedgerId, highlightPayment = false }: 
               )}
 
               {loan.terms && (
-                <div className="mt-4 pt-4 border-t border-gray-100">
-                  <p className="text-xs text-gray-500 mb-1">Terms & Conditions</p>
-                  <p className="text-sm text-gray-700">{loan.terms}</p>
+                <div className="mt-4 border-t border-white/10 pt-4">
+                  <p className="text-xs uppercase tracking-wide text-slate-500 dark:text-white/60">Terms & Conditions</p>
+                  <p className="text-sm text-slate-600 dark:text-white/70">{loan.terms}</p>
                 </div>
               )}
 
               {(loan.status === 'approved' || loan.status === 'active' || loan.status === 'completed') && (
-                <div className="mt-4 pt-4 border-t border-gray-100">
+                <div className="mt-4 border-t border-white/10 pt-4">
                   <button
                     onClick={() => toggleLoanHistory(loan.id)}
-                    className="w-full flex items-center justify-between text-sm font-medium text-gray-700 hover:text-gray-900 transition"
+                    className="w-full flex items-center justify-between text-sm font-semibold text-slate-600 hover:text-ledger-purple transition dark:text-white/70"
                   >
                     <span>Payment History</span>
                     {expandedLoanId === loan.id ? (
@@ -389,36 +387,36 @@ export default function LoanList({ initialLedgerId, highlightPayment = false }: 
                   </button>
 
                   {expandedLoanId === loan.id && (
-                    <div className="mt-4 overflow-x-auto">
-                      <table className="w-full text-sm">
+                    <div className="mt-4 overflow-x-auto rounded-2xl border border-white/10 dark:border-white/5">
+                      <table className="w-full text-sm text-slate-600 dark:text-white/70">
                         <thead>
-                          <tr className="border-b border-gray-200">
-                            <th className="text-left py-2 px-3 font-semibold text-gray-700">Date</th>
-                            <th className="text-right py-2 px-3 font-semibold text-gray-700">Payment Amount</th>
-                            <th className="text-right py-2 px-3 font-semibold text-gray-700">Remaining Balance</th>
+                          <tr className="border-b border-white/10 text-xs uppercase tracking-wide text-slate-500 dark:text-white/60">
+                            <th className="py-2 px-3 text-left font-semibold">Date</th>
+                            <th className="py-2 px-3 text-right font-semibold">Payment Amount</th>
+                            <th className="py-2 px-3 text-right font-semibold">Remaining Balance</th>
                           </tr>
                         </thead>
                         <tbody>
-                          <tr className="border-b border-gray-100 bg-blue-50">
-                            <td className="py-3 px-3 text-gray-700">
+                          <tr className="border-b border-white/10 bg-white/10">
+                            <td className="py-3 px-3">
                               {loan.approved_at ? format(new Date(loan.approved_at), 'MMM dd, yyyy') : format(new Date(loan.requested_at), 'MMM dd, yyyy')}
                             </td>
-                            <td className="py-3 px-3 text-right font-medium text-blue-700">
+                            <td className="py-3 px-3 text-right font-medium text-slate-500 dark:text-white/70">
                               Loan Disbursed
                             </td>
-                            <td className="py-3 px-3 text-right font-semibold text-gray-900">
+                            <td className="py-3 px-3 text-right font-semibold text-slate-900 dark:text-white">
                               ${(Number(loan.amount) + (Number(loan.amount) * Number(loan.interest_rate) / 100)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             </td>
                           </tr>
                           {loanHistory[loan.id]?.slice().reverse().map((repayment) => (
-                            <tr key={repayment.id} className="border-b border-gray-100 hover:bg-gray-50">
-                              <td className="py-3 px-3 text-gray-700">
+                            <tr key={repayment.id} className="border-b border-white/5 hover:bg-black/5 dark:hover:bg-white/5">
+                              <td className="py-3 px-3">
                                 {format(new Date(repayment.payment_date), 'MMM dd, yyyy')}
                               </td>
                               <td className="py-3 px-3 text-right font-medium text-green-600">
                                 ${Number(repayment.payment_amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                               </td>
-                              <td className="py-3 px-3 text-right font-semibold text-gray-900">
+                              <td className="py-3 px-3 text-right font-semibold text-slate-900 dark:text-white">
                                 ${Number(repayment.remaining_balance).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                               </td>
                             </tr>
@@ -426,7 +424,7 @@ export default function LoanList({ initialLedgerId, highlightPayment = false }: 
                         </tbody>
                       </table>
                       {(!loanHistory[loan.id] || loanHistory[loan.id].length === 0) && (
-                        <div className="text-center py-4 text-sm text-gray-500 border-t border-gray-100">
+                        <div className="border-t border-white/10 py-4 text-center text-sm text-slate-500 dark:text-white/60">
                           No payments recorded yet
                         </div>
                       )}

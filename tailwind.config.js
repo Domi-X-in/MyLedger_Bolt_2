@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: 'class',
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
@@ -41,6 +42,19 @@ export default {
           800: '#991b1b',
           900: '#7f1d1d',
         },
+        ledger: {
+          charcoal: '#1A1A1D',
+          slate: '#2C2C33',
+          purple: '#C88BFF',
+          accent: '#FF5722',
+          ice: '#A6B1FF',
+        },
+      },
+      fontFamily: {
+        sans: ['Inter', 'Poppins', 'ui-sans-serif', 'system-ui'],
+      },
+      boxShadow: {
+        glow: '0 0 20px rgba(200, 139, 255, 0.35)',
       },
     },
   },

@@ -53,49 +53,60 @@ export default function SystemStats() {
       title: 'Total Users',
       value: stats.totalUsers,
       icon: Users,
-      color: 'bg-blue-500',
+      accent: 'from-ledger-purple/80 via-ledger-accent/80 to-ledger-accent',
+      hint: 'Active collaborators',
     },
     {
-      title: 'Total Ledgers',
+      title: 'Ledgers Online',
       value: stats.totalLedgers,
       icon: BookOpen,
-      color: 'bg-green-500',
+      accent: 'from-emerald-400 via-emerald-500 to-emerald-600',
+      hint: 'Tracked books',
     },
     {
-      title: 'Total Transactions',
+      title: 'Transactions Logged',
       value: stats.totalTransactions,
       icon: ArrowRightLeft,
-      color: 'bg-orange-500',
+      accent: 'from-blue-400 via-blue-500 to-blue-600',
+      hint: 'Historical entries',
     },
     {
       title: 'Loan Requests',
       value: stats.totalLoanRequests,
       icon: DollarSign,
-      color: 'bg-purple-500',
+      accent: 'from-orange-400 via-orange-500 to-orange-600',
+      hint: 'Awaiting review',
     },
   ];
 
   if (loading) {
     return (
-      <div className="bg-white rounded-lg shadow p-8 text-center">
-        <p className="text-gray-600">Loading statistics...</p>
+      <div className="rounded-3xl border border-white/10 bg-white/80 px-6 py-12 text-center text-slate-500 shadow-inner shadow-black/5 dark:border-white/5 dark:bg-ledger-slate/80 dark:text-white/70">
+        <p className="text-sm uppercase tracking-[0.3em] text-ledger-purple">Syncing metrics</p>
+        <p className="mt-2 text-base">Loading statistics...</p>
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
       {statCards.map((stat) => {
         const Icon = stat.icon;
         return (
-          <div key={stat.title} className="bg-white rounded-lg shadow p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className={`${stat.color} p-3 rounded-lg`}>
-                <Icon className="h-6 w-6 text-white" />
+          <div
+            key={stat.title}
+            className="rounded-3xl border border-white/10 bg-white/90 px-6 py-5 text-slate-900 shadow-inner shadow-black/5 transition hover:-translate-y-0.5 hover:shadow-black/10 dark:border-white/5 dark:bg-ledger-slate/80 dark:text-white"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs uppercase tracking-[0.3em] text-slate-500 dark:text-white/60">{stat.hint}</p>
+                <h3 className="mt-2 text-3xl font-semibold">{stat.value.toLocaleString()}</h3>
+                <p className="text-sm text-slate-500 dark:text-white/60">{stat.title}</p>
+              </div>
+              <div className={`flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br ${stat.accent} text-white shadow-glow`}>
+                <Icon className="h-6 w-6" />
               </div>
             </div>
-            <h3 className="text-2xl font-bold text-gray-900 mb-1">{stat.value.toLocaleString()}</h3>
-            <p className="text-sm text-gray-600">{stat.title}</p>
           </div>
         );
       })}

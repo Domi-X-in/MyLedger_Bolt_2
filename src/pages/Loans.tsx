@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import MainLayout from '../components/Layout/MainLayout';
+import SidebarNav from '../components/Dashboard/SidebarNav';
 import LoanForm from '../components/Loans/LoanForm';
 import LoanList from '../components/Loans/LoanList';
-import { Plus } from 'lucide-react';
+import LoansHeader from '../components/Loans/LoansHeader';
 
 interface LoansProps {
   mode?: 'list' | 'request' | 'payment';
@@ -13,34 +13,27 @@ export default function Loans({ mode = 'list' }: LoansProps) {
   const [searchParams] = useSearchParams();
   const ledgerId = searchParams.get('ledger');
   const [showForm, setShowForm] = useState(mode === 'request');
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   return (
-    <MainLayout
-      pageTitle="Loans"
-      pageSubtitle="Track loans activities"
-    >
-      <div className="space-y-6">
-        <div className="flex justify-between items-center">
-          <h1 className="text-3xl font-bold text-gray-900 hidden md:block">Loans</h1>
-          <button
-            onClick={() => setShowForm(true)}
-            className="inline-flex items-center px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg transition md:ml-auto"
-          >
-            <Plus className="h-5 w-5 mr-2" />
-            New Loan Request
-          </button>
+    <div className="min-h-screen bg-slate-100 px-4 py-6 text-slate-900 transition-colors dark:bg-ledger-charcoal dark:text-white">
+      <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-6 pb-12 md:flex-row">
+        <SidebarNav isOpen={isSidebarOpen} onToggle={() => setIsSidebarOpen((prev) => !prev)} />
+
+        <div className="flex-1 space-y-6">
+          <LoansHeader onToggleSidebar={() => setIsSidebarOpen(true)} onNew={() => setShowForm(true)} />
+
+          <LoanList initialLedgerId={ledgerId} highlightPayment={mode === 'payment'} />
+
+          {showForm && (
+            <LoanForm
+              onClose={() => setShowForm(false)}
+              onSuccess={() => setShowForm(false)}
+              initialLedgerId={ledgerId}
+            />
+          )}
         </div>
-
-        <LoanList initialLedgerId={ledgerId} highlightPayment={mode === 'payment'} />
-
-        {showForm && (
-          <LoanForm
-            onClose={() => setShowForm(false)}
-            onSuccess={() => setShowForm(false)}
-            initialLedgerId={ledgerId}
-          />
-        )}
       </div>
-    </MainLayout>
+    </div>
   );
 }

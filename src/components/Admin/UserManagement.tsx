@@ -53,56 +53,57 @@ export default function UserManagement() {
 
   if (loading) {
     return (
-      <div className="p-8 text-center">
-        <p className="text-gray-600">Loading users...</p>
+      <div className="rounded-3xl border border-white/10 bg-white/80 px-6 py-10 text-center text-slate-500 shadow-inner shadow-black/5 dark:border-white/5 dark:bg-ledger-slate/80 dark:text-white/70">
+        Loading users...
       </div>
     );
   }
 
   return (
-    <div className="overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full">
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+    <div className="space-y-4">
+      <div className="rounded-3xl border border-white/10 bg-white/95 shadow-inner shadow-black/5 dark:border-white/5 dark:bg-ledger-slate/70">
+        <div className="overflow-x-auto rounded-3xl">
+          <table className="min-w-full text-left text-sm text-slate-600 dark:text-white/70">
+            <thead className="bg-white/70 text-xs uppercase tracking-wide text-slate-500 dark:bg-white/5 dark:text-white/50">
+              <tr>
+                <th className="px-6 py-3 font-semibold">
                 Email
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 font-semibold">
                 Role
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 font-semibold">
                 Created
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 font-semibold">
                 Actions
               </th>
             </tr>
           </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
+          <tbody className="divide-y divide-white/40 dark:divide-white/10">
             {users.map((user) => (
-              <tr key={user.id} className="hover:bg-gray-50">
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="text-sm font-medium text-gray-900">{user.email}</div>
+              <tr key={user.id} className="transition hover:bg-ledger-purple/5 dark:hover:bg-white/5">
+                <td className="px-6 py-4">
+                  <div className="text-sm font-semibold text-slate-900 dark:text-white">{user.email}</div>
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap">
+                <td className="px-6 py-4">
                   <span
-                    className={`px-2 py-1 rounded-full text-xs font-semibold ${
+                    className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${
                       user.is_admin
-                        ? 'bg-blue-100 text-blue-800'
-                        : 'bg-gray-100 text-gray-800'
+                        ? 'bg-ledger-purple/20 text-ledger-purple'
+                        : 'bg-slate-200/80 text-slate-600 dark:bg-white/10 dark:text-white/70'
                     }`}
                   >
                     {user.is_admin ? 'Admin' : 'User'}
                   </span>
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                <td className="px-6 py-4 text-sm text-slate-500 dark:text-white/60">
                   {format(new Date(user.created_at), 'MMM dd, yyyy')}
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm">
+                <td className="px-6 py-4 text-sm">
                   <button
                     onClick={() => toggleRole(user.id, user.is_admin)}
-                    className="inline-flex items-center gap-2 px-4 py-2 border border-gray-300 text-gray-700 bg-white rounded hover:bg-gray-50 transition"
+                    className="inline-flex items-center gap-2 rounded-2xl border border-ledger-purple/30 px-4 py-2 font-semibold text-ledger-purple transition hover:bg-ledger-purple/10 dark:border-white/10 dark:text-white dark:hover:bg-white/10"
                   >
                     <Shield className="h-4 w-4" />
                     Change to {user.is_admin ? 'User' : 'Admin'}
@@ -115,10 +116,11 @@ export default function UserManagement() {
       </div>
 
       {users.length === 0 && (
-        <div className="p-8 text-center text-gray-600">
+        <div className="rounded-2xl border border-dashed border-white/20 px-6 py-8 text-center text-sm text-slate-500 dark:border-white/10 dark:text-white/60">
           No users found
         </div>
       )}
     </div>
-  );
+  </div>
+);
 }
