@@ -87,7 +87,7 @@ export default function SwipeableCard({ children, onEdit, onDelete, onViewHistor
   };
 
   return (
-    <div className="relative overflow-hidden rounded-lg">
+    <div className="relative overflow-hidden rounded-3xl">
       <div
         className={`absolute inset-0 flex items-center justify-between px-6 ${getSwipeColor()}`}
       >
@@ -113,7 +113,7 @@ export default function SwipeableCard({ children, onEdit, onDelete, onViewHistor
           transform: `translateX(${clampedOffset}px)`,
           transition: isSwiping ? 'none' : 'transform 0.3s ease-out',
         }}
-        className="relative bg-white"
+        className="relative"
       >
         {children}
       </div>

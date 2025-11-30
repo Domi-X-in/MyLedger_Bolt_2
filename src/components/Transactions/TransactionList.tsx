@@ -348,7 +348,7 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   onClick={() => setIsFilterModalOpen(true)}
-                  className="inline-flex items-center gap-2 rounded-2xl border border-white/20 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-ledger-purple hover:text-ledger-purple dark:border-white/10 dark:text-white/70 md:hidden"
+                  className="inline-flex items-center gap-2 rounded-2xl border border-white/20 px-3 py-1.5 text-sm font-semibold text-slate-700 transition hover:border-ledger-purple hover:text-ledger-purple dark:border-white/10 dark:text-white/70 md:hidden"
                 >
                   <Filter className="h-4 w-4" />
                   Filters
@@ -363,7 +363,7 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                     <button
                       key={item.key}
                       onClick={() => setFilter(item.key as typeof filter)}
-                      className={`rounded-2xl px-4 py-2 text-xs font-semibold transition ${
+                      className={`rounded-2xl px-4 py-2 text-sm font-semibold transition ${
                         filter === item.key
                           ? 'bg-gradient-to-r from-ledger-accent to-ledger-purple text-white shadow-glow'
                           : 'border border-white/30 text-slate-600 hover:border-ledger-purple hover:text-ledger-purple dark:border-white/10 dark:text-white/70'
@@ -378,7 +378,7 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   onClick={handleNewClick}
-                  className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-ledger-accent to-ledger-purple px-4 py-2 text-xs font-semibold text-white shadow-glow transition hover:opacity-90 md:text-sm"
+                  className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-ledger-accent to-ledger-purple px-4 py-2 text-sm font-semibold text-white shadow-glow transition hover:opacity-90 md:text-base"
                 >
                   <Plus className="h-4 w-4" />
                   <span className="hidden md:inline">New Transaction</span>
@@ -386,7 +386,7 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
 
                 <button
                   onClick={() => setIsActionMenuOpen(true)}
-                  className="inline-flex items-center rounded-2xl border border-white/20 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-ledger-purple hover:text-ledger-purple dark:border-white/10 dark:text-white/70 md:hidden"
+                  className="inline-flex items-center rounded-2xl border border-white/20 px-3 py-1.5 text-sm font-semibold text-slate-700 transition hover:border-ledger-purple hover:text-ledger-purple dark:border-white/10 dark:text-white/70 md:hidden"
                 >
                   <MoreVertical className="h-4 w-4" />
                 </button>
@@ -408,12 +408,12 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
         <div className="rounded-3xl border border-white/10 bg-white/90 px-5 py-4 shadow-inner shadow-black/5 dark:border-white/5 dark:bg-ledger-slate/70">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <span className="text-xs uppercase tracking-[0.3em] text-ledger-purple">Ledger scope</span>
+              <span className="text-sm font-semibold uppercase tracking-[0.15em] text-slate-600 dark:text-white/70 md:text-xs md:tracking-[0.3em]">Ledger scope</span>
               <select
                 id="ledger-filter"
                 value={selectedLedger}
                 onChange={(e) => setSelectedLedger(e.target.value)}
-                className="rounded-2xl border border-white/30 bg-white/70 px-4 py-2 text-sm text-slate-700 shadow-inner shadow-black/5 focus:border-ledger-purple focus:outline-none focus:ring-2 focus:ring-ledger-purple/30 dark:border-white/10 dark:bg-white/10 dark:text-white"
+                className="rounded-2xl border border-white/30 bg-white/70 px-4 py-2 text-base text-slate-700 shadow-inner shadow-black/5 focus:border-ledger-purple focus:outline-none focus:ring-2 focus:ring-ledger-purple/30 dark:border-white/10 dark:bg-white/10 dark:text-white md:text-sm"
               >
                 <option value="all">All Ledgers</option>
                 {ledgers.map((ledger) => (
@@ -425,12 +425,12 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
             </div>
 
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <span className="text-xs uppercase tracking-[0.3em] text-ledger-purple">Category</span>
+              <span className="text-sm font-semibold uppercase tracking-[0.15em] text-slate-600 dark:text-white/70 md:text-xs md:tracking-[0.3em]">Category</span>
               <select
                 id="category-filter"
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
-                className="min-w-[180px] rounded-2xl border border-white/30 bg-white/70 px-4 py-2 text-sm text-slate-700 shadow-inner shadow-black/5 focus:border-ledger-purple focus:outline-none focus:ring-2 focus:ring-ledger-purple/30 dark:border-white/10 dark:bg-white/10 dark:text-white"
+                className="min-w-[180px] rounded-2xl border border-white/30 bg-white/70 px-4 py-2 text-base text-slate-700 shadow-inner shadow-black/5 focus:border-ledger-purple focus:outline-none focus:ring-2 focus:ring-ledger-purple/30 dark:border-white/10 dark:bg-white/10 dark:text-white md:text-sm"
               >
                 <option value="all">All Categories</option>
                 <option value="uncategorized">Uncategorized</option>
@@ -443,22 +443,22 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
             </div>
 
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <span className="text-xs uppercase tracking-[0.3em] text-ledger-purple">Date range</span>
+              <span className="text-sm font-semibold uppercase tracking-[0.15em] text-slate-600 dark:text-white/70 md:text-xs md:tracking-[0.3em]">Date range</span>
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <input
                   type="date"
                   value={startDate}
                   max={endDate || undefined}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="rounded-2xl border border-white/30 bg-white/70 px-4 py-2 text-sm text-slate-700 shadow-inner shadow-black/5 focus:border-ledger-purple focus:outline-none focus:ring-2 focus:ring-ledger-purple/30 dark:border-white/10 dark:bg-white/10 dark:text-white"
+                  className="rounded-2xl border border-white/30 bg-white/70 px-4 py-2 text-base text-slate-700 shadow-inner shadow-black/5 focus:border-ledger-purple focus:outline-none focus:ring-2 focus:ring-ledger-purple/30 dark:border-white/10 dark:bg-white/10 dark:text-white md:text-sm"
                 />
-                <span className="text-center text-xs font-semibold uppercase tracking-[0.3em] text-slate-400 sm:px-2">to</span>
+                <span className="text-center text-sm font-semibold uppercase tracking-[0.2em] text-slate-500 sm:px-2 md:text-xs md:tracking-[0.3em]">to</span>
                 <input
                   type="date"
                   value={endDate}
                   min={startDate || undefined}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="rounded-2xl border border-white/30 bg-white/70 px-4 py-2 text-sm text-slate-700 shadow-inner shadow-black/5 focus:border-ledger-purple focus:outline-none focus:ring-2 focus:ring-ledger-purple/30 dark:border-white/10 dark:bg-white/10 dark:text-white"
+                  className="rounded-2xl border border-white/30 bg-white/70 px-4 py-2 text-base text-slate-700 shadow-inner shadow-black/5 focus:border-ledger-purple focus:outline-none focus:ring-2 focus:ring-ledger-purple/30 dark:border-white/10 dark:bg-white/10 dark:text-white md:text-sm"
                 />
                 {(startDate || endDate) && (
                   <button
@@ -467,7 +467,7 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                       setStartDate('');
                       setEndDate('');
                     }}
-                    className="rounded-2xl border border-white/30 px-4 py-2 text-xs font-semibold text-slate-600 transition hover:border-ledger-purple hover:text-ledger-purple dark:border-white/10 dark:text-white/70"
+                    className="rounded-2xl border border-white/30 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:border-ledger-purple hover:text-ledger-purple dark:border-white/10 dark:text-white/70"
                   >
                     Clear
                   </button>
