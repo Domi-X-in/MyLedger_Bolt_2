@@ -211,3 +211,34 @@ export async function fetchTransactionsWithConversion(options: FetchTransactions
 
   return finalRows;
 }
+
+export async function fetchTransactionsCount(options: Omit<FetchTransactionsOptions, 'offset' | 'limit' | 'fetchAll'>) {
+  const {
+    ledgerId,
+    rangeStart,
+    rangeEnd,
+    categoryId = null,
+    includeUncategorized = false,
+    filterType = 'all',
+  } = options;
+
+  let query = supabase
+    .from('transactions')
+    .select('id', { count: 'exact', head: true })
+    .eq('ledger_id', ledgerId)
+    .gte('transaction_date', rangeStart.toISOString())
+    .lte('transaction_date', rangeEnd.toISOString());
+
+  query = applyFilterType(query, filterType);
+
+  if (categoryId) {
+    query = query.eq('category_id', categoryId);
+  } else if (includeUncategorized) {
+    query = query.is('category_id', null);
+  }
+
+  const { count, error } = await query;
+  if (error) throw error;
+  return count || 0;
+}
+

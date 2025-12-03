@@ -30,6 +30,7 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
   const [isZoomed, setIsZoomed] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState(false);
   const chartRef = useRef<ChartJS>(null);
 
   useEffect(() => {
@@ -39,6 +40,24 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
   useEffect(() => {
     filterDataByTimeRange();
   }, [data, timeRange]);
+
+  useEffect(() => {
+    // Detect dark mode
+    const checkDarkMode = () => {
+      setIsDarkMode(document.documentElement.classList.contains('dark'));
+    };
+
+    checkDarkMode();
+
+    // Watch for theme changes
+    const observer = new MutationObserver(checkDarkMode);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class'],
+    });
+
+    return () => observer.disconnect();
+  }, []);
 
   const fetchChartData = async () => {
     try {
@@ -70,9 +89,9 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
           const monthKey = format(date, 'yyyy-MM');
           const monthLabel = format(date, 'MMM yyyy');
 
-        if (!monthlyMap.has(monthKey)) {
-          monthlyMap.set(monthKey, { income: 0, expenses: 0 });
-        }
+          if (!monthlyMap.has(monthKey)) {
+            monthlyMap.set(monthKey, { income: 0, expenses: 0 });
+          }
 
           const monthData = monthlyMap.get(monthKey)!;
           if (transaction.amount > 0) {
@@ -170,8 +189,8 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
         type: 'bar' as const,
         label: 'Income',
         data: filteredData.map((d) => d?.income || 0),
-        backgroundColor: 'rgba(34, 197, 94, 0.8)',
-        borderColor: 'rgb(34, 197, 94)',
+        backgroundColor: isDarkMode ? 'rgba(74, 222, 128, 0.8)' : 'rgba(34, 197, 94, 0.8)',
+        borderColor: isDarkMode ? 'rgb(74, 222, 128)' : 'rgb(34, 197, 94)',
         borderWidth: 1,
         yAxisID: 'y',
       },
@@ -179,8 +198,8 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
         type: 'bar' as const,
         label: 'Expenses',
         data: filteredData.map((d) => -(d?.expenses || 0)),
-        backgroundColor: 'rgba(239, 68, 68, 0.8)',
-        borderColor: 'rgb(239, 68, 68)',
+        backgroundColor: isDarkMode ? 'rgba(248, 113, 113, 0.8)' : 'rgba(239, 68, 68, 0.8)',
+        borderColor: isDarkMode ? 'rgb(248, 113, 113)' : 'rgb(239, 68, 68)',
         borderWidth: 1,
         yAxisID: 'y',
       },
@@ -188,8 +207,8 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
         type: 'line' as const,
         label: 'Cumulative Balance',
         data: filteredData.map((d) => d?.cumulativeBalance || 0),
-        borderColor: 'rgb(59, 130, 246)',
-        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+        borderColor: isDarkMode ? 'rgb(166, 177, 255)' : 'rgb(59, 130, 246)',
+        backgroundColor: isDarkMode ? 'rgba(166, 177, 255, 0.1)' : 'rgba(59, 130, 246, 0.1)',
         borderWidth: 3,
         pointRadius: 5,
         pointHoverRadius: 7,
@@ -213,12 +232,18 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
         labels: {
           usePointStyle: true,
           padding: 15,
+          color: isDarkMode ? 'rgb(229, 231, 235)' : 'rgb(55, 65, 81)',
         },
       },
       title: {
         display: false,
       },
       tooltip: {
+        backgroundColor: isDarkMode ? 'rgba(44, 44, 51, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+        titleColor: isDarkMode ? 'rgb(229, 231, 235)' : 'rgb(17, 24, 39)',
+        bodyColor: isDarkMode ? 'rgb(209, 213, 219)' : 'rgb(55, 65, 81)',
+        borderColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+        borderWidth: 1,
         callbacks: {
           label: function (context: any) {
             const label = context.dataset.label || '';
@@ -268,6 +293,9 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
         grid: {
           display: false,
         },
+        ticks: {
+          color: isDarkMode ? 'rgb(156, 163, 175)' : 'rgb(107, 114, 128)',
+        },
       },
       y: {
         type: 'linear' as const,
@@ -276,11 +304,16 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
         title: {
           display: true,
           text: 'Income / Expenses ($)',
+          color: isDarkMode ? 'rgb(209, 213, 219)' : 'rgb(75, 85, 99)',
         },
         ticks: {
+          color: isDarkMode ? 'rgb(156, 163, 175)' : 'rgb(107, 114, 128)',
           callback: function (value: any) {
             return '$' + Math.abs(value).toLocaleString();
           },
+        },
+        grid: {
+          color: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
         },
       },
       y1: {
@@ -290,11 +323,13 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
         title: {
           display: true,
           text: 'Cumulative Balance ($)',
+          color: isDarkMode ? 'rgb(209, 213, 219)' : 'rgb(75, 85, 99)',
         },
         grid: {
           drawOnChartArea: false,
         },
         ticks: {
+          color: isDarkMode ? 'rgb(156, 163, 175)' : 'rgb(107, 114, 128)',
           callback: function (value: any) {
             return '$' + value.toLocaleString();
           },
@@ -318,184 +353,174 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
         onTimeRangeChange={handleTimeRangeChange}
       />
 
-      <div className="bg-white rounded-lg shadow overflow-hidden">
-      <div className="p-4 md:p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-gray-900">Monthly Income, Expenses & Balance</h2>
-          <div className="hidden md:flex items-center gap-2">
-          <div className="flex rounded-lg border border-gray-300 overflow-hidden">
-            <button
-              onClick={() => handleTimeRangeChange('3M')}
-              className={`px-3 py-1.5 text-xs font-medium transition ${
-                timeRange === '3M'
-                  ? 'bg-primary-600 text-white'
-                  : 'bg-white text-gray-700 hover:bg-gray-50'
-              }`}
-            >
-              3M
-            </button>
-            <button
-              onClick={() => handleTimeRangeChange('6M')}
-              className={`px-3 py-1.5 text-xs font-medium border-l border-gray-300 transition ${
-                timeRange === '6M'
-                  ? 'bg-primary-600 text-white'
-                  : 'bg-white text-gray-700 hover:bg-gray-50'
-              }`}
-            >
-              6M
-            </button>
-            <button
-              onClick={() => handleTimeRangeChange('1Y')}
-              className={`px-3 py-1.5 text-xs font-medium border-l border-gray-300 transition ${
-                timeRange === '1Y'
-                  ? 'bg-primary-600 text-white'
-                  : 'bg-white text-gray-700 hover:bg-gray-50'
-              }`}
-            >
-              1Y
-            </button>
-            <button
-              onClick={() => handleTimeRangeChange('All')}
-              className={`px-3 py-1.5 text-xs font-medium border-l border-gray-300 transition ${
-                timeRange === 'All'
-                  ? 'bg-primary-600 text-white'
-                  : 'bg-white text-gray-700 hover:bg-gray-50'
-              }`}
-            >
-              All
-            </button>
+      <div className="bg-white dark:bg-ledger-slate rounded-lg shadow overflow-hidden transition-colors">
+        <div className="p-4 md:p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Monthly Income, Expenses & Balance</h2>
+            <div className="hidden md:flex items-center gap-2">
+              <div className="flex rounded-lg border border-gray-300 overflow-hidden">
+                <button
+                  onClick={() => handleTimeRangeChange('3M')}
+                  className={`px-3 py-1.5 text-xs font-medium transition ${timeRange === '3M'
+                      ? 'bg-primary-600 text-white'
+                      : 'bg-white text-gray-700 hover:bg-gray-50'
+                    }`}
+                >
+                  3M
+                </button>
+                <button
+                  onClick={() => handleTimeRangeChange('6M')}
+                  className={`px-3 py-1.5 text-xs font-medium border-l border-gray-300 transition ${timeRange === '6M'
+                      ? 'bg-primary-600 text-white'
+                      : 'bg-white text-gray-700 hover:bg-gray-50'
+                    }`}
+                >
+                  6M
+                </button>
+                <button
+                  onClick={() => handleTimeRangeChange('1Y')}
+                  className={`px-3 py-1.5 text-xs font-medium border-l border-gray-300 transition ${timeRange === '1Y'
+                      ? 'bg-primary-600 text-white'
+                      : 'bg-white text-gray-700 hover:bg-gray-50'
+                    }`}
+                >
+                  1Y
+                </button>
+                <button
+                  onClick={() => handleTimeRangeChange('All')}
+                  className={`px-3 py-1.5 text-xs font-medium border-l border-gray-300 transition ${timeRange === 'All'
+                      ? 'bg-primary-600 text-white'
+                      : 'bg-white text-gray-700 hover:bg-gray-50'
+                    }`}
+                >
+                  All
+                </button>
+              </div>
+              {isZoomed && (
+                <button
+                  onClick={handleResetZoom}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-medium rounded-lg transition"
+                  title="Reset Zoom"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Reset
+                </button>
+              )}
+            </div>
           </div>
-          {isZoomed && (
-            <button
-              onClick={handleResetZoom}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-medium rounded-lg transition"
-              title="Reset Zoom"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Reset
-            </button>
-          )}
-        </div>
-      </div>
 
-      <div className="md:hidden mb-4">
-        <div className="grid grid-cols-3 gap-3 mb-3">
-          <div className="bg-gray-50 rounded-lg p-3">
-            <p className="text-xs text-gray-600 mb-1">Balance</p>
-            <p className={`text-sm font-semibold ${
-              currentBalance >= 0 ? 'text-green-600' : 'text-red-600'
-            }`}>
-              ${currentBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </p>
+          <div className="md:hidden mb-4">
+            <div className="grid grid-cols-3 gap-3 mb-3">
+              <div className="bg-gray-50 rounded-lg p-3">
+                <p className="text-xs text-gray-600 mb-1">Balance</p>
+                <p className={`text-sm font-semibold ${currentBalance >= 0 ? 'text-green-600' : 'text-red-600'
+                  }`}>
+                  ${currentBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </p>
+              </div>
+              <div className="bg-gray-50 rounded-lg p-3">
+                <p className="text-xs text-gray-600 mb-1">Income</p>
+                <p className="text-sm font-semibold text-green-600">
+                  ${totalIncome.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </p>
+              </div>
+              <div className="bg-gray-50 rounded-lg p-3">
+                <p className="text-xs text-gray-600 mb-1">Expenses</p>
+                <p className="text-sm font-semibold text-red-600">
+                  ${totalExpenses.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setIsExpanded(!isExpanded)}
+                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-primary-600 hover:bg-primary-700 text-white text-sm font-medium rounded-lg transition"
+              >
+                {isExpanded ? (
+                  <>
+                    <ChevronUp className="h-4 w-4" />
+                    Hide Chart
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown className="h-4 w-4" />
+                    View Chart
+                  </>
+                )}
+              </button>
+              {isExpanded && (
+                <button
+                  onClick={() => setIsFullScreen(true)}
+                  className="flex items-center justify-center gap-2 px-4 py-2.5 bg-gray-700 hover:bg-gray-800 text-white text-sm font-medium rounded-lg transition"
+                  title="Full Screen"
+                >
+                  <Maximize2 className="h-4 w-4" />
+                </button>
+              )}
+            </div>
           </div>
-          <div className="bg-gray-50 rounded-lg p-3">
-            <p className="text-xs text-gray-600 mb-1">Income</p>
-            <p className="text-sm font-semibold text-green-600">
-              ${totalIncome.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </p>
-          </div>
-          <div className="bg-gray-50 rounded-lg p-3">
-            <p className="text-xs text-gray-600 mb-1">Expenses</p>
-            <p className="text-sm font-semibold text-red-600">
-              ${totalExpenses.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </p>
-          </div>
-        </div>
-        <div className="flex gap-2">
-          <button
-            onClick={() => setIsExpanded(!isExpanded)}
-            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-primary-600 hover:bg-primary-700 text-white text-sm font-medium rounded-lg transition"
-          >
-            {isExpanded ? (
-              <>
-                <ChevronUp className="h-4 w-4" />
-                Hide Chart
-              </>
-            ) : (
-              <>
-                <ChevronDown className="h-4 w-4" />
-                View Chart
-              </>
-            )}
-          </button>
-          {isExpanded && (
-            <button
-              onClick={() => setIsFullScreen(true)}
-              className="flex items-center justify-center gap-2 px-4 py-2.5 bg-gray-700 hover:bg-gray-800 text-white text-sm font-medium rounded-lg transition"
-              title="Full Screen"
-            >
-              <Maximize2 className="h-4 w-4" />
-            </button>
-          )}
-        </div>
-      </div>
 
-      <div className={`md:block ${
-        isExpanded ? 'block' : 'hidden'
-      } transition-all duration-300 ease-in-out`}>
-        <div className="flex md:hidden items-center gap-2 mb-4 justify-center">
-          <div className="flex rounded-lg border border-gray-300 overflow-hidden">
-            <button
-              onClick={() => handleTimeRangeChange('3M')}
-              className={`px-3 py-1.5 text-xs font-medium transition ${
-                timeRange === '3M'
-                  ? 'bg-primary-600 text-white'
-                  : 'bg-white text-gray-700 hover:bg-gray-50'
-              }`}
-            >
-              3M
-            </button>
-            <button
-              onClick={() => handleTimeRangeChange('6M')}
-              className={`px-3 py-1.5 text-xs font-medium border-l border-gray-300 transition ${
-                timeRange === '6M'
-                  ? 'bg-primary-600 text-white'
-                  : 'bg-white text-gray-700 hover:bg-gray-50'
-              }`}
-            >
-              6M
-            </button>
-            <button
-              onClick={() => handleTimeRangeChange('1Y')}
-              className={`px-3 py-1.5 text-xs font-medium border-l border-gray-300 transition ${
-                timeRange === '1Y'
-                  ? 'bg-primary-600 text-white'
-                  : 'bg-white text-gray-700 hover:bg-gray-50'
-              }`}
-            >
-              1Y
-            </button>
-            <button
-              onClick={() => handleTimeRangeChange('All')}
-              className={`px-3 py-1.5 text-xs font-medium border-l border-gray-300 transition ${
-                timeRange === 'All'
-                  ? 'bg-primary-600 text-white'
-                  : 'bg-white text-gray-700 hover:bg-gray-50'
-              }`}
-            >
-              All
-            </button>
+          <div className={`md:block ${isExpanded ? 'block' : 'hidden'
+            } transition-all duration-300 ease-in-out`}>
+            <div className="flex md:hidden items-center gap-2 mb-4 justify-center">
+              <div className="flex rounded-lg border border-gray-300 overflow-hidden">
+                <button
+                  onClick={() => handleTimeRangeChange('3M')}
+                  className={`px-3 py-1.5 text-xs font-medium transition ${timeRange === '3M'
+                      ? 'bg-primary-600 text-white'
+                      : 'bg-white text-gray-700 hover:bg-gray-50'
+                    }`}
+                >
+                  3M
+                </button>
+                <button
+                  onClick={() => handleTimeRangeChange('6M')}
+                  className={`px-3 py-1.5 text-xs font-medium border-l border-gray-300 transition ${timeRange === '6M'
+                      ? 'bg-primary-600 text-white'
+                      : 'bg-white text-gray-700 hover:bg-gray-50'
+                    }`}
+                >
+                  6M
+                </button>
+                <button
+                  onClick={() => handleTimeRangeChange('1Y')}
+                  className={`px-3 py-1.5 text-xs font-medium border-l border-gray-300 transition ${timeRange === '1Y'
+                      ? 'bg-primary-600 text-white'
+                      : 'bg-white text-gray-700 hover:bg-gray-50'
+                    }`}
+                >
+                  1Y
+                </button>
+                <button
+                  onClick={() => handleTimeRangeChange('All')}
+                  className={`px-3 py-1.5 text-xs font-medium border-l border-gray-300 transition ${timeRange === 'All'
+                      ? 'bg-primary-600 text-white'
+                      : 'bg-white text-gray-700 hover:bg-gray-50'
+                    }`}
+                >
+                  All
+                </button>
+              </div>
+              {isZoomed && (
+                <button
+                  onClick={handleResetZoom}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-medium rounded-lg transition"
+                  title="Reset Zoom"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Reset
+                </button>
+              )}
+            </div>
+            <div className="h-80">
+              <Chart ref={chartRef} type="bar" data={chartData} options={options} />
+            </div>
+            <p className="text-xs text-gray-500 mt-3 text-center">
+              Use mouse wheel to zoom, click and drag to pan
+            </p>
           </div>
-          {isZoomed && (
-            <button
-              onClick={handleResetZoom}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-medium rounded-lg transition"
-              title="Reset Zoom"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Reset
-            </button>
-          )}
         </div>
-        <div className="h-80">
-          <Chart ref={chartRef} type="bar" data={chartData} options={options} />
-        </div>
-        <p className="text-xs text-gray-500 mt-3 text-center">
-          Use mouse wheel to zoom, click and drag to pan
-        </p>
       </div>
-      </div>
-    </div>
     </>
   );
 }

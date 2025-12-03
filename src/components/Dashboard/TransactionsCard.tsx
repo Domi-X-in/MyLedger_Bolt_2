@@ -13,19 +13,20 @@ interface TransactionsCardProps {
 export default function TransactionsCard({ selectedCategory, onClearCategory }: TransactionsCardProps) {
   const { ledgerId, ledgerCurrency, rangeStart, rangeEnd } = useDashboardFilters();
   const [page, setPage] = useState(0);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   useEffect(() => {
     setPage(0);
-  }, [ledgerId, rangeStart?.toISOString(), rangeEnd?.toISOString(), selectedCategory]);
+  }, [ledgerId, rangeStart?.toISOString(), rangeEnd?.toISOString(), selectedCategory, itemsPerPage]);
 
-  const { data, loading, error, hasMore } = useTransactionsFeed({
+  const { data, loading, error, hasMore, totalCount } = useTransactionsFeed({
     ledgerId,
     ledgerCurrency: ledgerCurrency || null,
     rangeStart,
     rangeEnd,
     categoryId: selectedCategory ? selectedCategory.categoryId ?? null : undefined,
     page,
-    pageSize: 10,
+    pageSize: itemsPerPage,
   });
 
   const defaultFormatter = useMemo(() => new Intl.NumberFormat(undefined, {
@@ -53,8 +54,15 @@ export default function TransactionsCard({ selectedCategory, onClearCategory }: 
     }, 0);
   }, [data]);
 
+  const totalPages = Math.ceil(totalCount / itemsPerPage);
+
   const handlePrev = () => setPage((prev) => Math.max(0, prev - 1));
   const handleNext = () => setPage((prev) => prev + 1);
+  const handlePageChange = (newPage: number) => setPage(newPage);
+  const handleItemsPerPageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    setItemsPerPage(Number(e.target.value));
+    setPage(0);
+  };
 
   return (
     <DashboardCard
@@ -140,25 +148,67 @@ export default function TransactionsCard({ selectedCategory, onClearCategory }: 
             </div>
           )}
 
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-white/60">
-            <span>
-              Page {page + 1}
-              {selectedCategory ? ` · ${selectedCategory.category}` : ''}
-            </span>
-            <div className="flex gap-2">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-xs">
+            {/* Left side: Items per page selector */}
+            <div className="flex items-center gap-2 text-slate-500 dark:text-white/60">
+              <label htmlFor="items-per-page" className="whitespace-nowrap">
+                Items per page:
+              </label>
+              <select
+                id="items-per-page"
+                value={itemsPerPage}
+                onChange={handleItemsPerPageChange}
+                disabled={loading}
+                className="rounded-lg border border-black/10 bg-white px-2 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:bg-slate-800 dark:text-white/70 dark:hover:bg-slate-700"
+              >
+                <option value={5}>5</option>
+                <option value={10}>10</option>
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+              </select>
+              {selectedCategory && (
+                <span className="ml-2 text-ledger-accent">
+                  · {selectedCategory.category}
+                </span>
+              )}
+            </div>
+
+            {/* Right side: Page navigation */}
+            <div className="flex items-center gap-2">
               <button
                 className="rounded-2xl border border-black/10 px-3 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:text-white/70 dark:hover:bg-white/10"
                 onClick={handlePrev}
                 disabled={page === 0 || loading}
               >
-                Previous
+                ◀ Previous
               </button>
+
+              {/* Page selector */}
+              <div className="flex items-center gap-2">
+                <span className="text-slate-500 dark:text-white/60">Page</span>
+                <select
+                  value={page}
+                  onChange={(e) => handlePageChange(Number(e.target.value))}
+                  disabled={loading || totalPages === 0}
+                  className="rounded-lg border border-black/10 bg-white px-2 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:bg-slate-800 dark:text-white/70 dark:hover:bg-slate-700"
+                >
+                  {Array.from({ length: totalPages || 1 }, (_, i) => (
+                    <option key={i} value={i}>
+                      {i + 1}
+                    </option>
+                  ))}
+                </select>
+                <span className="text-slate-500 dark:text-white/60">
+                  of {totalPages || 1}
+                </span>
+              </div>
+
               <button
                 className="rounded-2xl border border-black/10 px-3 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:text-white/70 dark:hover:bg-white/10"
                 onClick={handleNext}
                 disabled={!hasMore || loading}
               >
-                Next
+                Next ▶
               </button>
             </div>
           </div>

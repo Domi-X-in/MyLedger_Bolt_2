@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { fetchTransactionsWithConversion } from '../utils/fetchTransactionsWithBalance';
+import { fetchTransactionsWithConversion, fetchTransactionsCount } from '../utils/fetchTransactionsWithBalance';
 
 interface UseTransactionsFeedParams {
   ledgerId: string | null;
@@ -27,6 +27,7 @@ interface UseTransactionsFeedResult {
   loading: boolean;
   error: string | null;
   hasMore: boolean;
+  totalCount: number;
 }
 
 export function useTransactionsFeed({
@@ -42,6 +43,7 @@ export function useTransactionsFeed({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
+  const [totalCount, setTotalCount] = useState(0);
 
   useEffect(() => {
     const fetchTransactions = async () => {
@@ -64,16 +66,27 @@ export function useTransactionsFeed({
         const wantsUncategorized = categoryId === null;
         const resolvedCategoryId = typeof categoryId === 'string' ? categoryId : null;
 
-        const rows = await fetchTransactionsWithConversion({
-          ledgerId,
-          ledgerCurrency,
-          rangeStart: startDate,
-          rangeEnd: endDate,
-          categoryId: resolvedCategoryId ?? undefined,
-          includeUncategorized: wantsUncategorized,
-          offset,
-          limit,
-        });
+        // Fetch transactions and count in parallel
+        const [rows, count] = await Promise.all([
+          fetchTransactionsWithConversion({
+            ledgerId,
+            ledgerCurrency,
+            rangeStart: startDate,
+            rangeEnd: endDate,
+            categoryId: resolvedCategoryId ?? undefined,
+            includeUncategorized: wantsUncategorized,
+            offset,
+            limit,
+          }),
+          fetchTransactionsCount({
+            ledgerId,
+            ledgerCurrency,
+            rangeStart: startDate,
+            rangeEnd: endDate,
+            categoryId: resolvedCategoryId ?? undefined,
+            includeUncategorized: wantsUncategorized,
+          }),
+        ]);
 
         const normalized: TransactionRow[] = rows.map((row: any) => ({
           id: row.id,
@@ -88,11 +101,13 @@ export function useTransactionsFeed({
 
         setData(normalized.slice(0, pageSize));
         setHasMore(rows.length > pageSize);
+        setTotalCount(count);
       } catch (err: any) {
         console.error('Failed to load transactions feed', err);
         setError('Unable to load transactions');
         setData([]);
         setHasMore(false);
+        setTotalCount(0);
       } finally {
         setLoading(false);
       }
@@ -101,5 +116,5 @@ export function useTransactionsFeed({
     fetchTransactions();
   }, [ledgerCurrency, ledgerId, rangeEnd, rangeStart, categoryId, page, pageSize]);
 
-  return { data, loading, error, hasMore };
+  return { data, loading, error, hasMore, totalCount };
 }

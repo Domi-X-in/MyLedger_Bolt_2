@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { Database } from '../../lib/database.types';
 import { ArrowUpCircle, ArrowDownCircle, Filter, Plus, Trash2, CreditCard as EditIcon, MoreVertical, Clock, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -42,16 +43,31 @@ interface TransactionListProps {
 }
 
 export default function TransactionList({ onNew, initialLedgerId, initialShowNew = false }: TransactionListProps) {
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // Initialize state from URL params or defaults
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [ledgers, setLedgers] = useState<Ledger[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [ledgerCurrency, setLedgerCurrency] = useState<string>('USD');
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<'all' | 'income' | 'expense'>('all');
-  const [selectedLedger, setSelectedLedger] = useState<string>(initialLedgerId || 'all');
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [startDate, setStartDate] = useState<string>('');
-  const [endDate, setEndDate] = useState<string>('');
+
+  const [filter, setFilter] = useState<'all' | 'income' | 'expense'>(
+    (searchParams.get('type') as 'all' | 'income' | 'expense') || 'all'
+  );
+  const [selectedLedger, setSelectedLedger] = useState<string>(
+    searchParams.get('ledger') || initialLedgerId || 'all'
+  );
+  const [selectedCategory, setSelectedCategory] = useState<string>(
+    searchParams.get('category') || 'all'
+  );
+  const [startDate, setStartDate] = useState<string>(
+    searchParams.get('startDate') || ''
+  );
+  const [endDate, setEndDate] = useState<string>(
+    searchParams.get('endDate') || ''
+  );
+
   const hasAppliedInitialLedger = useRef(false);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
   const [showNewForm, setShowNewForm] = useState(initialShowNew);
@@ -59,6 +75,7 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [auditHistoryTransaction, setAuditHistoryTransaction] = useState<Transaction | null>(null);
+
 
   const [currentPage, setCurrentPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
@@ -75,18 +92,40 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
+  // Update URL params when filters change
   useEffect(() => {
-    if (initialLedgerId && ledgers.length > 0 && !hasAppliedInitialLedger.current) {
+    const params = new URLSearchParams(searchParams);
+
+    if (filter !== 'all') params.set('type', filter);
+    else params.delete('type');
+
+    if (selectedLedger !== 'all') params.set('ledger', selectedLedger);
+    else params.delete('ledger');
+
+    if (selectedCategory !== 'all') params.set('category', selectedCategory);
+    else params.delete('category');
+
+    if (startDate) params.set('startDate', startDate);
+    else params.delete('startDate');
+
+    if (endDate) params.set('endDate', endDate);
+    else params.delete('endDate');
+
+    setSearchParams(params, { replace: true });
+  }, [filter, selectedLedger, selectedCategory, startDate, endDate]);
+
+  useEffect(() => {
+    if (initialLedgerId && ledgers.length > 0 && !hasAppliedInitialLedger.current && !searchParams.get('ledger')) {
       setSelectedLedger(initialLedgerId);
       hasAppliedInitialLedger.current = true;
     }
-  }, [initialLedgerId, ledgers]);
+  }, [initialLedgerId, ledgers, searchParams]);
 
   useEffect(() => {
-    if (!initialLedgerId && isMobile && selectedLedger === 'all' && ledgers.length > 0) {
+    if (!initialLedgerId && isMobile && selectedLedger === 'all' && ledgers.length > 0 && !searchParams.toString()) {
       setIsFilterModalOpen(true);
     }
-  }, [initialLedgerId, isMobile, ledgers, selectedLedger]);
+  }, [initialLedgerId, isMobile, ledgers, selectedLedger, searchParams]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -363,11 +402,10 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                     <button
                       key={item.key}
                       onClick={() => setFilter(item.key as typeof filter)}
-                      className={`rounded-2xl px-4 py-2 text-sm font-semibold transition ${
-                        filter === item.key
-                          ? 'bg-gradient-to-r from-ledger-accent to-ledger-purple text-white shadow-glow'
-                          : 'border border-white/30 text-slate-600 hover:border-ledger-purple hover:text-ledger-purple dark:border-white/10 dark:text-white/70'
-                      }`}
+                      className={`rounded-2xl px-4 py-2 text-sm font-semibold transition ${filter === item.key
+                        ? 'bg-gradient-to-r from-ledger-accent to-ledger-purple text-white shadow-glow'
+                        : 'border border-white/30 text-slate-600 hover:border-ledger-purple hover:text-ledger-purple dark:border-white/10 dark:text-white/70'
+                        }`}
                     >
                       {item.label}
                     </button>
@@ -546,126 +584,125 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
           <div className="hidden md:block rounded-3xl border border-white/10 bg-white/95 text-slate-900 shadow-inner shadow-black/5 dark:border-white/5 dark:bg-ledger-slate/80">
             <div className="overflow-x-auto rounded-3xl">
               <table className="min-w-full divide-y divide-white/10 dark:divide-white/5">
-              <thead className="bg-white/80 text-xs uppercase tracking-wide text-slate-500 dark:bg-white/5 dark:text-white/70">
-                <tr>
-                  <th className="px-6 py-3 text-left font-semibold">
-                    Date
-                  </th>
-                  <th className="px-6 py-3 text-left font-semibold">
-                    Description
-                  </th>
-                  <th className="px-6 py-3 text-left font-semibold">
-                    Ledger
-                  </th>
-                  <th className="px-6 py-3 text-left font-semibold">
-                    Category
-                  </th>
-                  <th className="px-6 py-3 text-right font-semibold">
-                    Amount
-                  </th>
-                  <th className="px-6 py-3 text-right font-semibold">
-                    Balance
-                  </th>
-                  <th className="px-6 py-3 text-right font-semibold">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/10 dark:divide-white/5">
-                {transactions.map((transaction) => {
-                  const isIncome = transaction.amount > 0;
-                  return (
-                    <tr key={transaction.id} className="transition hover:bg-black/5 dark:hover:bg-white/5">
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900 dark:text-white">
-                        <div className="flex flex-col">
-                          <span>{format(new Date(transaction.transaction_date), 'MMM dd, yyyy')}</span>
-                          <span className="text-xs text-slate-500 dark:text-white/70">
-                            {format(new Date(transaction.transaction_date), 'h:mm a')}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 text-sm text-slate-900 dark:text-white">
-                        <div className="font-medium">{transaction.description}</div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500 dark:text-white/70">
-                        <span className="font-medium">{transaction.ledger?.name || '-'}</span>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500 dark:text-white/70">
-                        {transaction.category?.name || '-'}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-slate-900 dark:text-white">
-                        <div className="flex items-center justify-end gap-1">
-                          {isIncome ? (
-                            <ArrowUpCircle className="h-4 w-4 text-income-500" />
-                          ) : (
-                            <ArrowDownCircle className="h-4 w-4 text-expense-500" />
-                          )}
-                          <div className="flex flex-col items-end">
-                            <span className={`font-semibold ${
-                              isIncome ? 'text-income-600' : 'text-expense-600'
-                            }`}>
-                              {Math.abs(transaction.amount).toLocaleString('en-US', {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })} {transaction.currency_code || 'USD'}
+                <thead className="bg-white/80 text-xs uppercase tracking-wide text-slate-500 dark:bg-white/5 dark:text-white/70">
+                  <tr>
+                    <th className="px-6 py-3 text-left font-semibold">
+                      Date
+                    </th>
+                    <th className="px-6 py-3 text-left font-semibold">
+                      Description
+                    </th>
+                    <th className="px-6 py-3 text-left font-semibold">
+                      Ledger
+                    </th>
+                    <th className="px-6 py-3 text-left font-semibold">
+                      Category
+                    </th>
+                    <th className="px-6 py-3 text-right font-semibold">
+                      Amount
+                    </th>
+                    <th className="px-6 py-3 text-right font-semibold">
+                      Balance
+                    </th>
+                    <th className="px-6 py-3 text-right font-semibold">
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/10 dark:divide-white/5">
+                  {transactions.map((transaction) => {
+                    const isIncome = transaction.amount > 0;
+                    return (
+                      <tr key={transaction.id} className="transition hover:bg-black/5 dark:hover:bg-white/5">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900 dark:text-white">
+                          <div className="flex flex-col">
+                            <span>{format(new Date(transaction.transaction_date), 'MMM dd, yyyy')}</span>
+                            <span className="text-xs text-slate-500 dark:text-white/70">
+                              {format(new Date(transaction.transaction_date), 'h:mm a')}
                             </span>
-                            {selectedLedger !== 'all' && transaction.currency_code !== transaction.balanceCurrency && (
-                              <span className="text-xs text-slate-500 dark:text-white/70">
-                                {Math.abs(transaction.convertedAmount || 0).toLocaleString('en-US', {
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 text-sm text-slate-900 dark:text-white">
+                          <div className="font-medium">{transaction.description}</div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500 dark:text-white/70">
+                          <span className="font-medium">{transaction.ledger?.name || '-'}</span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500 dark:text-white/70">
+                          {transaction.category?.name || '-'}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-slate-900 dark:text-white">
+                          <div className="flex items-center justify-end gap-1">
+                            {isIncome ? (
+                              <ArrowUpCircle className="h-4 w-4 text-income-500" />
+                            ) : (
+                              <ArrowDownCircle className="h-4 w-4 text-expense-500" />
+                            )}
+                            <div className="flex flex-col items-end">
+                              <span className={`font-semibold ${isIncome ? 'text-income-600' : 'text-expense-600'
+                                }`}>
+                                {Math.abs(transaction.amount).toLocaleString('en-US', {
                                   minimumFractionDigits: 2,
                                   maximumFractionDigits: 2,
-                                })} {transaction.balanceCurrency}
+                                })} {transaction.currency_code || 'USD'}
                               </span>
-                            )}
+                              {selectedLedger !== 'all' && transaction.currency_code !== transaction.balanceCurrency && (
+                                <span className="text-xs text-slate-500 dark:text-white/70">
+                                  {Math.abs(transaction.convertedAmount || 0).toLocaleString('en-US', {
+                                    minimumFractionDigits: 2,
+                                    maximumFractionDigits: 2,
+                                  })} {transaction.balanceCurrency}
+                                </span>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-right">
-                        {selectedLedger === 'all' ? (
-                          <span className="text-xs text-slate-400 dark:text-white/60 italic">—</span>
-                        ) : (
-                          <div className="flex flex-col items-end">
-                            <span className="font-semibold text-slate-900 dark:text-white">
-                              {(transaction.runningBalance || 0).toLocaleString('en-US', {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })}{' '}
-                              <span className="text-sm font-medium text-slate-500 dark:text-white/70">
-                                {transaction.balanceCurrency || ledgerCurrency}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-right">
+                          {selectedLedger === 'all' ? (
+                            <span className="text-xs text-slate-400 dark:text-white/60 italic">—</span>
+                          ) : (
+                            <div className="flex flex-col items-end">
+                              <span className="font-semibold text-slate-900 dark:text-white">
+                                {(transaction.runningBalance || 0).toLocaleString('en-US', {
+                                  minimumFractionDigits: 2,
+                                  maximumFractionDigits: 2,
+                                })}{' '}
+                                <span className="text-sm font-medium text-slate-500 dark:text-white/70">
+                                  {transaction.balanceCurrency || ledgerCurrency}
+                                </span>
                               </span>
-                            </span>
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              onClick={() => setAuditHistoryTransaction(transaction)}
+                              className="inline-flex items-center rounded-2xl border border-white/20 px-3 py-1 text-slate-600 transition hover:border-ledger-purple hover:text-ledger-purple dark:border-white/10 dark:text-white/70"
+                              title="View transaction history"
+                            >
+                              <Clock className="h-4 w-4" />
+                            </button>
+                            <button
+                              onClick={() => setEditingTransaction(transaction)}
+                              className="inline-flex items-center rounded-2xl border border-blue-200 px-3 py-1 text-blue-600 transition hover:border-blue-400 hover:text-blue-700 dark:border-blue-500/50 dark:text-blue-200"
+                              title="Edit transaction"
+                            >
+                              <EditIcon className="h-4 w-4" />
+                            </button>
+                            <button
+                              onClick={() => handleDelete(transaction.id)}
+                              className="inline-flex items-center rounded-2xl border border-rose-200 px-3 py-1 text-rose-600 transition hover:border-rose-400 hover:text-rose-700 dark:border-rose-500/60 dark:text-rose-200"
+                              title="Delete transaction"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
                           </div>
-                        )}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <button
-                            onClick={() => setAuditHistoryTransaction(transaction)}
-                            className="inline-flex items-center rounded-2xl border border-white/20 px-3 py-1 text-slate-600 transition hover:border-ledger-purple hover:text-ledger-purple dark:border-white/10 dark:text-white/70"
-                            title="View transaction history"
-                          >
-                            <Clock className="h-4 w-4" />
-                          </button>
-                          <button
-                            onClick={() => setEditingTransaction(transaction)}
-                            className="inline-flex items-center rounded-2xl border border-blue-200 px-3 py-1 text-blue-600 transition hover:border-blue-400 hover:text-blue-700 dark:border-blue-500/50 dark:text-blue-200"
-                            title="Edit transaction"
-                          >
-                            <EditIcon className="h-4 w-4" />
-                          </button>
-                          <button
-                            onClick={() => handleDelete(transaction.id)}
-                            className="inline-flex items-center rounded-2xl border border-rose-200 px-3 py-1 text-rose-600 transition hover:border-rose-400 hover:text-rose-700 dark:border-rose-500/60 dark:text-rose-200"
-                            title="Delete transaction"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
               </table>
             </div>
           </div>
@@ -687,8 +724,8 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                     .filter(page => {
                       const totalPages = Math.ceil(totalCount / itemsPerPage);
                       return page === 1 ||
-                             page === totalPages ||
-                             (page >= currentPage - 1 && page <= currentPage + 1);
+                        page === totalPages ||
+                        (page >= currentPage - 1 && page <= currentPage + 1);
                     })
                     .map((page, index, array) => (
                       <div key={page} className="flex items-center">
@@ -697,11 +734,10 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                         )}
                         <button
                           onClick={() => setCurrentPage(page)}
-                          className={`rounded-2xl px-4 py-2 text-sm font-semibold transition ${
-                            currentPage === page
-                              ? 'bg-ledger-accent text-white shadow-glow'
-                              : 'border border-white/30 text-slate-600 hover:border-ledger-purple hover:text-ledger-purple dark:border-white/10 dark:text-white/70'
-                          }`}
+                          className={`rounded-2xl px-4 py-2 text-sm font-semibold transition ${currentPage === page
+                            ? 'bg-ledger-accent text-white shadow-glow'
+                            : 'border border-white/30 text-slate-600 hover:border-ledger-purple hover:text-ledger-purple dark:border-white/10 dark:text-white/70'
+                            }`}
                         >
                           {page}
                         </button>
