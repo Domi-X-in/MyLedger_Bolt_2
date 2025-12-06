@@ -67,11 +67,11 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
   const [endDate, setEndDate] = useState<string>(
     searchParams.get('endDate') || ''
   );
-  // Internal state for date inputs to prevent URL updates during month navigation
-  const [internalStartDate, setInternalStartDate] = useState<string>(
+  // Pending state for date inputs - only applied when user clicks Apply
+  const [pendingStartDate, setPendingStartDate] = useState<string>(
     searchParams.get('startDate') || ''
   );
-  const [internalEndDate, setInternalEndDate] = useState<string>(
+  const [pendingEndDate, setPendingEndDate] = useState<string>(
     searchParams.get('endDate') || ''
   );
 
@@ -492,69 +492,43 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <input
                   type="date"
-                  value={internalStartDate}
-                  max={internalEndDate || undefined}
+                  value={pendingStartDate}
+                  max={pendingEndDate || undefined}
                   onChange={(e) => {
-                    const newValue = e.target.value;
-                    // Update internal state immediately
-                    setInternalStartDate(newValue);
-
-                    // If a complete date is selected (length 10 = YYYY-MM-DD), apply filter immediately
-                    if (newValue.length === 10 && e.target.validity.valid) {
-                      setStartDate(newValue);
-                    } else if (newValue === '') {
-                      // If cleared, apply immediately
-                      setStartDate('');
-                    }
-                  }}
-                  onBlur={(e) => {
-                    // Sync on blur to ensure consistency
-                    if (e.target.value === '' || e.target.validity.valid) {
-                      setStartDate(e.target.value);
-                    } else {
-                      // Reset to last valid value
-                      setInternalStartDate(startDate);
-                    }
+                    setPendingStartDate(e.target.value);
                   }}
                   className="rounded-2xl border border-white/30 bg-white/70 px-4 py-2 text-base text-slate-700 shadow-inner shadow-black/5 focus:border-ledger-purple focus:outline-none focus:ring-2 focus:ring-ledger-purple/30 dark:border-white/10 dark:bg-white/10 dark:text-white md:text-sm"
                 />
                 <span className="text-center text-sm font-semibold uppercase tracking-[0.2em] text-slate-500 sm:px-2 md:text-xs md:tracking-[0.3em]">to</span>
                 <input
                   type="date"
-                  value={internalEndDate}
-                  min={internalStartDate || undefined}
+                  value={pendingEndDate}
+                  min={pendingStartDate || undefined}
                   onChange={(e) => {
-                    const newValue = e.target.value;
-                    // Update internal state immediately
-                    setInternalEndDate(newValue);
-
-                    // If a complete date is selected (length 10 = YYYY-MM-DD), apply filter immediately
-                    if (newValue.length === 10 && e.target.validity.valid) {
-                      setEndDate(newValue);
-                    } else if (newValue === '') {
-                      // If cleared, apply immediately
-                      setEndDate('');
-                    }
-                  }}
-                  onBlur={(e) => {
-                    // Sync on blur to ensure consistency
-                    if (e.target.value === '' || e.target.validity.valid) {
-                      setEndDate(e.target.value);
-                    } else {
-                      // Reset to last valid value
-                      setInternalEndDate(endDate);
-                    }
+                    setPendingEndDate(e.target.value);
                   }}
                   className="rounded-2xl border border-white/30 bg-white/70 px-4 py-2 text-base text-slate-700 shadow-inner shadow-black/5 focus:border-ledger-purple focus:outline-none focus:ring-2 focus:ring-ledger-purple/30 dark:border-white/10 dark:bg-white/10 dark:text-white md:text-sm"
                 />
+                {(pendingStartDate || pendingEndDate) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStartDate(pendingStartDate);
+                      setEndDate(pendingEndDate);
+                    }}
+                    className="rounded-2xl bg-gradient-to-r from-ledger-accent to-ledger-purple px-4 py-2 text-sm font-semibold text-white shadow-glow transition hover:opacity-90"
+                  >
+                    Apply
+                  </button>
+                )}
                 {(startDate || endDate) && (
                   <button
                     type="button"
                     onClick={() => {
                       setStartDate('');
                       setEndDate('');
-                      setInternalStartDate('');
-                      setInternalEndDate('');
+                      setPendingStartDate('');
+                      setPendingEndDate('');
                     }}
                     className="rounded-2xl border border-white/30 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:border-ledger-purple hover:text-ledger-purple dark:border-white/10 dark:text-white/70"
                   >

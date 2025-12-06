@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { Database } from '../../lib/database.types';
 
@@ -41,9 +42,22 @@ export default function FilterModal({
 }: FilterModalProps) {
   if (!isOpen) return null;
 
+  // Pending state for dates - only applied when user clicks Apply
+  const [pendingStartDate, setPendingStartDate] = useState<string>(startDate);
+  const [pendingEndDate, setPendingEndDate] = useState<string>(endDate);
+
+  // Sync pending dates when modal opens or props change
+  useEffect(() => {
+    setPendingStartDate(startDate);
+    setPendingEndDate(endDate);
+  }, [startDate, endDate, isOpen]);
+
   const handleLedgerChange = (ledgerId: string) => {
     onLedgerChange(ledgerId);
     if (isMobile) {
+      // Apply pending dates before closing modal
+      onStartDateChange(pendingStartDate);
+      onEndDateChange(pendingEndDate);
       onClose();
     }
   };
@@ -51,26 +65,25 @@ export default function FilterModal({
   const handleCategoryChange = (categoryId: string) => {
     onCategoryChange(categoryId);
     if (isMobile) {
+      // Apply pending dates before closing modal
+      onStartDateChange(pendingStartDate);
+      onEndDateChange(pendingEndDate);
       onClose();
     }
   };
 
-  const handleDateChange = (value: string, type: 'start' | 'end') => {
-    if (type === 'start') {
-      onStartDateChange(value);
-    } else {
-      onEndDateChange(value);
-    }
-  };
-
   const handleClearDates = () => {
-    onStartDateChange('');
-    onEndDateChange('');
+    setPendingStartDate('');
+    setPendingEndDate('');
   };
 
   const handleApply = () => {
+    // Apply pending dates to actual filters
+    onStartDateChange(pendingStartDate);
+    onEndDateChange(pendingEndDate);
     onClose();
   };
+
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center md:p-4">
@@ -98,31 +111,28 @@ export default function FilterModal({
             <div className="grid grid-cols-3 gap-2">
               <button
                 onClick={() => onFilterChange('all')}
-                className={`px-4 py-3 text-sm font-medium rounded-lg transition ${
-                  filter === 'all'
-                    ? 'bg-primary-600 text-white'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                }`}
+                className={`px-4 py-3 text-sm font-medium rounded-lg transition ${filter === 'all'
+                  ? 'bg-primary-600 text-white'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
               >
                 All
               </button>
               <button
                 onClick={() => onFilterChange('income')}
-                className={`px-4 py-3 text-sm font-medium rounded-lg transition ${
-                  filter === 'income'
-                    ? 'bg-income-600 text-white'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                }`}
+                className={`px-4 py-3 text-sm font-medium rounded-lg transition ${filter === 'income'
+                  ? 'bg-income-600 text-white'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
               >
                 Income
               </button>
               <button
                 onClick={() => onFilterChange('expense')}
-                className={`px-4 py-3 text-sm font-medium rounded-lg transition ${
-                  filter === 'expense'
-                    ? 'bg-expense-600 text-white'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                }`}
+                className={`px-4 py-3 text-sm font-medium rounded-lg transition ${filter === 'expense'
+                  ? 'bg-expense-600 text-white'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
               >
                 Expenses
               </button>
@@ -155,20 +165,20 @@ export default function FilterModal({
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <input
                 type="date"
-                value={startDate}
-                max={endDate || undefined}
-                onChange={(e) => handleDateChange(e.target.value, 'start')}
+                value={pendingStartDate}
+                max={pendingEndDate || undefined}
+                onChange={(e) => setPendingStartDate(e.target.value)}
                 className="flex-1 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700 shadow-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-200"
               />
               <span className="text-center text-sm text-gray-500 sm:px-2">to</span>
               <input
                 type="date"
-                value={endDate}
-                min={startDate || undefined}
-                onChange={(e) => handleDateChange(e.target.value, 'end')}
+                value={pendingEndDate}
+                min={pendingStartDate || undefined}
+                onChange={(e) => setPendingEndDate(e.target.value)}
                 className="flex-1 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700 shadow-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-200"
               />
-              {(startDate || endDate) && (
+              {(pendingStartDate || pendingEndDate) && (
                 <button
                   type="button"
                   onClick={handleClearDates}
@@ -188,11 +198,10 @@ export default function FilterModal({
               {!isMobile && (
                 <button
                   onClick={() => handleLedgerChange('all')}
-                  className={`w-full text-left px-4 py-3 rounded-lg transition ${
-                    selectedLedger === 'all'
-                      ? 'bg-primary-50 border-2 border-primary-600 text-primary-900 font-medium'
-                      : 'bg-gray-50 border-2 border-transparent text-gray-700 hover:bg-gray-100'
-                  }`}
+                  className={`w-full text-left px-4 py-3 rounded-lg transition ${selectedLedger === 'all'
+                    ? 'bg-primary-50 border-2 border-primary-600 text-primary-900 font-medium'
+                    : 'bg-gray-50 border-2 border-transparent text-gray-700 hover:bg-gray-100'
+                    }`}
                 >
                   All Ledgers
                 </button>
@@ -201,11 +210,10 @@ export default function FilterModal({
                 <button
                   key={ledger.id}
                   onClick={() => handleLedgerChange(ledger.id)}
-                  className={`w-full text-left px-4 py-3 rounded-lg transition ${
-                    selectedLedger === ledger.id
-                      ? 'bg-primary-50 border-2 border-primary-600 text-primary-900 font-medium'
-                      : 'bg-gray-50 border-2 border-transparent text-gray-700 hover:bg-gray-100'
-                  }`}
+                  className={`w-full text-left px-4 py-3 rounded-lg transition ${selectedLedger === ledger.id
+                    ? 'bg-primary-50 border-2 border-primary-600 text-primary-900 font-medium'
+                    : 'bg-gray-50 border-2 border-transparent text-gray-700 hover:bg-gray-100'
+                    }`}
                 >
                   {ledger.name}
                 </button>
