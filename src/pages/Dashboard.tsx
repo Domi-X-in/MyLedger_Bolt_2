@@ -51,7 +51,7 @@ export default function Dashboard() {
         const ledgers = data || [];
         setLedgerOptions(ledgers);
 
-        const preferred = ledgers.find((ledger) => ledger.name?.toLowerCase() === 'test');
+        const preferred = ledgers.find((ledger) => ledger.name?.toLowerCase() === 'hsbc - india');
         setSelectedLedger(preferred || ledgers[0] || null);
       } catch (err) {
         console.error('Error loading ledgers', err);
