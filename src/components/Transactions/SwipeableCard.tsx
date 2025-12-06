@@ -72,19 +72,20 @@ export default function SwipeableCard({ children, onEdit, onDelete, onViewHistor
   };
 
   const clampedOffset = Math.max(-150, Math.min(150, offset));
-  const showActions = Math.abs(clampedOffset) > swipeThreshold;
-
   const getSwipeColor = () => {
     if (swipeDirection === 'left') return 'bg-red-500';
     if (Math.abs(offset) > editThreshold) return 'bg-blue-500';
     return 'bg-purple-500';
   };
 
-  const getSwipeLabel = () => {
-    if (swipeDirection === 'left') return 'Delete';
-    if (Math.abs(offset) > editThreshold) return 'Edit';
-    return 'History';
+  const getRightSwipeAction = () => {
+    if (swipeDirection === 'right' && Math.abs(offset) > editThreshold) {
+      return { label: 'Edit', Icon: EditIcon };
+    }
+    return { label: 'History', Icon: Clock };
   };
+
+  const { label: rightActionLabel, Icon: RightActionIcon } = getRightSwipeAction();
 
   return (
     <div className="relative overflow-hidden rounded-3xl">
@@ -92,11 +93,8 @@ export default function SwipeableCard({ children, onEdit, onDelete, onViewHistor
         className={`absolute inset-0 flex items-center justify-between px-6 ${getSwipeColor()}`}
       >
         <div className="flex items-center gap-3 text-white">
-          <Clock className="h-5 w-5" />
-          <span className="text-sm font-medium">History</span>
-          <div className="w-px h-6 bg-white bg-opacity-30 mx-2"></div>
-          <EditIcon className="h-5 w-5" />
-          <span className="text-sm font-medium">Edit</span>
+          <RightActionIcon className="h-5 w-5" />
+          <span className="text-sm font-medium">{rightActionLabel}</span>
         </div>
         <div className="flex items-center gap-2 text-white">
           <span className="text-sm font-medium">Delete</span>
@@ -117,25 +115,6 @@ export default function SwipeableCard({ children, onEdit, onDelete, onViewHistor
       >
         {children}
       </div>
-
-      {showActions && (
-        <div className={`absolute inset-y-0 ${swipeDirection === 'left' ? 'right-0 pr-4' : 'left-0 pl-4'} flex items-center`}>
-          <button
-            onClick={() => {
-              if (swipeDirection === 'left') {
-                onDelete();
-              } else if (Math.abs(offset) > editThreshold) {
-                onEdit();
-              } else {
-                onViewHistory();
-              }
-            }}
-            className="px-4 py-2 text-xs font-semibold text-white bg-white bg-opacity-20 rounded-lg backdrop-blur-sm"
-          >
-            {swipeDirection === 'left' ? 'Delete' : getSwipeLabel()}
-          </button>
-        </div>
-      )}
     </div>
   );
 }

@@ -200,7 +200,7 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
   if (loading) {
     return (
       <div className="bg-white rounded-lg shadow p-6">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">Monthly Income, Expenses & Balance</h2>
+        <h2 className="hidden sm:block text-lg font-semibold text-gray-900 mb-4">Monthly Income, Expenses & Balance</h2>
         <div className="h-80 flex items-center justify-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
         </div>
@@ -211,7 +211,7 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
   if (data.length === 0) {
     return (
       <div className="bg-white rounded-lg shadow p-6">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">Monthly Income, Expenses & Balance</h2>
+        <h2 className="hidden sm:block text-lg font-semibold text-gray-900 mb-4">Monthly Income, Expenses & Balance</h2>
         <div className="h-80 flex items-center justify-center">
           <p className="text-gray-500">No transaction data available for this ledger</p>
         </div>
@@ -398,7 +398,7 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
       <div className="bg-white dark:bg-ledger-slate rounded-lg shadow overflow-hidden transition-colors">
         <div className="p-4 md:p-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Monthly Income, Expenses & Balance</h2>
+            <h2 className="hidden sm:block text-lg font-semibold text-gray-900 dark:text-white">Monthly Income, Expenses & Balance</h2>
             <div className="hidden md:flex items-center gap-2">
               <div className="flex rounded-lg border border-gray-300 overflow-hidden">
                 <button
@@ -452,23 +452,25 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
           </div>
 
           <div className="md:hidden mb-4">
-            <div className="grid grid-cols-3 gap-3 mb-3">
-              <div className="bg-gray-50 rounded-lg p-3">
-                <p className="text-xs text-gray-600 mb-1">Balance</p>
-                <p className={`text-sm font-semibold ${currentBalance >= 0 ? 'text-green-600' : 'text-red-600'
-                  }`}>
+            <div className="grid grid-cols-3 gap-2 mb-2">
+              <div className="bg-gray-50 dark:bg-ledger-charcoal/80 border border-gray-100 dark:border-white/10 rounded-xl px-3 py-2">
+                <p className="text-xs text-gray-600 dark:text-gray-300 mb-0.5">Balance</p>
+                <p
+                  className={`text-sm font-semibold ${currentBalance >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
+                    }`}
+                >
                   ${currentBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </p>
               </div>
-              <div className="bg-gray-50 rounded-lg p-3">
-                <p className="text-xs text-gray-600 mb-1">Income</p>
-                <p className="text-sm font-semibold text-green-600">
+              <div className="bg-gray-50 dark:bg-ledger-charcoal/80 border border-gray-100 dark:border-white/10 rounded-xl px-3 py-2">
+                <p className="text-xs text-gray-600 dark:text-gray-300 mb-0.5">Income</p>
+                <p className="text-sm font-semibold text-green-600 dark:text-green-400">
                   ${totalIncome.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </p>
               </div>
-              <div className="bg-gray-50 rounded-lg p-3">
-                <p className="text-xs text-gray-600 mb-1">Expenses</p>
-                <p className="text-sm font-semibold text-red-600">
+              <div className="bg-gray-50 dark:bg-ledger-charcoal/80 border border-gray-100 dark:border-white/10 rounded-xl px-3 py-2">
+                <p className="text-xs text-gray-600 dark:text-gray-300 mb-0.5">Expenses</p>
+                <p className="text-sm font-semibold text-red-600 dark:text-red-400">
                   ${totalExpenses.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </p>
               </div>
@@ -476,7 +478,7 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
             <div className="flex gap-2">
               <button
                 onClick={() => setIsExpanded(!isExpanded)}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-primary-600 hover:bg-primary-700 text-white text-sm font-medium rounded-lg transition"
+                className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white text-sm font-medium rounded-lg transition"
               >
                 {isExpanded ? (
                   <>

@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
+import HeaderControls from '../Layout/HeaderControls';
 
 const navItems = [
   { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
@@ -40,18 +41,22 @@ export default function SidebarNav({ isOpen, onToggle }: SidebarNavProps) {
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="mb-10 flex items-start justify-between">
-          <div>
-            <p className="text-sm uppercase tracking-[0.4em] text-ledger-purple">Personal Finance</p>
-            <h1 className="mt-2 text-2xl font-semibold">MyLedger</h1>
+        <div className="mb-10 space-y-6">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-sm uppercase tracking-[0.4em] text-ledger-purple">Personal Finance</p>
+              <h1 className="mt-2 text-2xl font-semibold">MyLedger</h1>
+            </div>
+            <button
+              className="rounded-full bg-black/10 p-2 text-slate-900 transition hover:bg-black/20 dark:bg-white/10 dark:text-white dark:hover:bg-white/20 md:hidden"
+              onClick={onToggle}
+              aria-label="Toggle sidebar"
+            >
+              {isOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
           </div>
-          <button
-            className="rounded-full bg-black/10 p-2 text-slate-900 transition hover:bg-black/20 dark:bg-white/10 dark:text-white dark:hover:bg-white/20 md:hidden"
-            onClick={onToggle}
-            aria-label="Toggle sidebar"
-          >
-            {isOpen ? <X size={20} /> : <Menu size={20} />}
-          </button>
+
+          <HeaderControls className="justify-between" />
         </div>
 
         <nav className="space-y-2">

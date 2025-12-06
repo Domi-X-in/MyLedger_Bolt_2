@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Database } from '../../lib/database.types';
-import { Wallet, Plus, CreditCard as Edit, Archive, Users, Trash2, Share2 } from 'lucide-react';
+import { ShieldCheck, Wallet, Plus, CreditCard as Edit, Archive, Users, Trash2, Share2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 
@@ -203,41 +203,33 @@ export default function LedgerList({ onEdit, onNew, onShare }: LedgerListProps) 
               className={`rounded-3xl border border-white/10 bg-white/95 p-6 text-slate-900 shadow-inner shadow-black/5 transition hover:-translate-y-0.5 hover:shadow-black/10 dark:border-white/5 dark:bg-ledger-slate/80 dark:text-white ${ledger.is_archived ? 'opacity-75' : ''
                 }`}
             >
-              <div className="flex items-start justify-between mb-4">
+              <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <Link
                   to={`/transactions?ledger=${ledger.id}`}
-                  className="flex items-center group cursor-pointer"
+                  className="group inline-flex cursor-pointer"
                 >
-                  <div
-                    className={`rounded-2xl p-3 transition-colors ${ledger.is_archived ? 'bg-slate-200/60 text-slate-500' : 'bg-ledger-purple/10 text-ledger-purple group-hover:bg-ledger-purple/20'
-                      }`}
-                  >
-                    <Wallet className="h-5 w-5" />
-                  </div>
-                  <div className="ml-4">
-                    <h3 className="text-lg font-semibold group-hover:text-ledger-purple transition-colors">{ledger.name}</h3>
-                    <p className="text-sm text-slate-500">{ledger.ledger_type}</p>
+                  <div className="inline-flex items-center gap-2 rounded-full border border-ledger-purple/30 bg-ledger-purple/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-ledger-purple transition-colors group-hover:border-ledger-purple group-hover:bg-ledger-purple/20">
+                    <ShieldCheck size={20} />
+                    {ledger.name}
                   </div>
                 </Link>
+                <div className="flex items-baseline gap-2 text-right">
+                  <span
+                    className={`text-2xl font-semibold sm:text-xl ${ledger.balance >= 0 ? 'text-income-500' : 'text-expense-500'
+                      }`}
+                  >
+                    ${Math.abs(ledger.balance).toLocaleString('en-US', {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
+                  </span>
+                  <span className="text-xs uppercase tracking-wider text-slate-500">{ledger.currency_code}</span>
+                </div>
               </div>
 
               {ledger.description && (
                 <p className="mb-4 line-clamp-2 text-sm text-slate-500">{ledger.description}</p>
               )}
-
-              <div className="mb-4">
-                <div className="text-xs uppercase tracking-[0.2em] text-slate-500">Current balance</div>
-                <div
-                  className={`mt-1 text-3xl font-semibold ${ledger.balance >= 0 ? 'text-income-500' : 'text-expense-500'
-                    }`}
-                >
-                  ${Math.abs(ledger.balance).toLocaleString('en-US', {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}
-                </div>
-                <p className="text-xs text-slate-500">{ledger.currency_code}</p>
-              </div>
 
               <div className="flex items-center justify-between border-t border-white/10 pt-4 text-sm">
                 <div className="flex flex-wrap gap-2">

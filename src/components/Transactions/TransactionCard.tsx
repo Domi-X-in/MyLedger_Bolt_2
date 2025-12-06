@@ -39,7 +39,7 @@ export default function TransactionCard({ transaction, onEdit, onDelete, onViewH
       <div
         className={`rounded-3xl border-l-4 ${
           isIncome ? 'border-income-500' : 'border-expense-500'
-        } bg-white px-4 py-3 text-slate-900 shadow-sm dark:bg-ledger-slate/70 dark:text-white`}
+        } bg-white px-4 py-3 text-slate-900 shadow-sm dark:bg-ledger-slate dark:text-white`}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 flex-1 items-start gap-2">
