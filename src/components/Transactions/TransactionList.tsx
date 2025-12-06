@@ -451,7 +451,7 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                 <button
                   onClick={() => setIsFilterModalOpen(true)}
                   className={`flex h-12 w-12 items-center justify-center rounded-2xl border transition active:scale-95 ${selectedLedger !== 'all'
-                    ? 'bg-ledger-purple border-ledger-purple text-white shadow-glow'
+                    ? 'border-ledger-purple bg-white/5 text-white shadow-glow'
                     : 'border-white/10 bg-white/5 text-slate-600 dark:text-white/70 hover:bg-white/10'
                     }`}
                 >
@@ -460,7 +460,7 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                 <button
                   onClick={() => setIsFilterModalOpen(true)}
                   className={`flex h-12 w-12 items-center justify-center rounded-2xl border transition active:scale-95 ${selectedCategory !== 'all'
-                    ? 'bg-ledger-purple border-ledger-purple text-white shadow-glow'
+                    ? 'border-ledger-purple bg-white/5 text-white shadow-glow'
                     : 'border-white/10 bg-white/5 text-slate-600 dark:text-white/70 hover:bg-white/10'
                     }`}
                 >
@@ -469,7 +469,7 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                 <button
                   onClick={() => setIsFilterModalOpen(true)}
                   className={`flex h-12 w-12 items-center justify-center rounded-2xl border transition active:scale-95 ${startDate || endDate
-                    ? 'bg-ledger-purple border-ledger-purple text-white shadow-glow'
+                    ? 'border-ledger-purple bg-white/5 text-white shadow-glow'
                     : 'border-white/10 bg-white/5 text-slate-600 dark:text-white/70 hover:bg-white/10'
                     }`}
                 >
