@@ -2,7 +2,7 @@ import { useEffect, useState, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { Database } from '../../lib/database.types';
-import { ArrowUpCircle, ArrowDownCircle, Filter, Plus, Trash2, CreditCard as EditIcon, MoreVertical, Clock, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowUpCircle, ArrowDownCircle, Filter, Plus, Trash2, CreditCard as EditIcon, MoreVertical, Clock, ChevronLeft, ChevronRight, Wallet, Tag, Calendar } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 import TransactionForm from './TransactionForm';
@@ -391,17 +391,11 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
       <div className="space-y-5">
         <div className="rounded-3xl border border-white/10 bg-white/90 px-5 py-4 shadow-inner shadow-black/5 dark:border-white/5 dark:bg-ledger-slate/70">
           <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  onClick={() => setIsFilterModalOpen(true)}
-                  className="inline-flex items-center gap-2 rounded-2xl border border-white/20 px-3 py-1.5 text-sm font-semibold text-slate-700 transition hover:border-ledger-purple hover:text-ledger-purple dark:border-white/10 dark:text-white/70 md:hidden"
-                >
-                  <Filter className="h-4 w-4" />
-                  Filters
-                </button>
 
-                <div className="hidden md:flex flex-wrap items-center gap-2">
+            {/* Desktop Header Controls (Hidden on Mobile) */}
+            <div className="hidden md:flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {[
                     { key: 'all', label: 'All' },
                     { key: 'income', label: 'Income' },
@@ -430,13 +424,6 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                   <span className="hidden md:inline">New Transaction</span>
                 </button>
 
-                <button
-                  onClick={() => setIsActionMenuOpen(true)}
-                  className="inline-flex items-center rounded-2xl border border-white/20 px-3 py-1.5 text-sm font-semibold text-slate-700 transition hover:border-ledger-purple hover:text-ledger-purple dark:border-white/10 dark:text-white/70 md:hidden"
-                >
-                  <MoreVertical className="h-4 w-4" />
-                </button>
-
                 <div className="hidden md:flex">
                   <ImportExportButtons
                     onImportSuccess={() => {
@@ -448,10 +435,62 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                 </div>
               </div>
             </div>
+
+            {/* Mobile Single Row Controls */}
+            <div className="flex md:hidden items-center justify-between gap-3 px-1">
+              {/* New Transaction Button */}
+              <button
+                onClick={handleNewClick}
+                className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-slate-600 transition active:scale-95 hover:bg-white/10 dark:text-white/70"
+              >
+                <Plus className="h-5 w-5" />
+              </button>
+
+              {/* Filter Icons Group */}
+              <div className="flex flex-1 items-center justify-center gap-3">
+                <button
+                  onClick={() => setIsFilterModalOpen(true)}
+                  className={`flex h-12 w-12 items-center justify-center rounded-2xl border transition active:scale-95 ${selectedLedger !== 'all'
+                    ? 'bg-ledger-purple border-ledger-purple text-white shadow-glow'
+                    : 'border-white/10 bg-white/5 text-slate-600 dark:text-white/70 hover:bg-white/10'
+                    }`}
+                >
+                  <Wallet className="h-5 w-5" />
+                </button>
+                <button
+                  onClick={() => setIsFilterModalOpen(true)}
+                  className={`flex h-12 w-12 items-center justify-center rounded-2xl border transition active:scale-95 ${selectedCategory !== 'all'
+                    ? 'bg-ledger-purple border-ledger-purple text-white shadow-glow'
+                    : 'border-white/10 bg-white/5 text-slate-600 dark:text-white/70 hover:bg-white/10'
+                    }`}
+                >
+                  <Tag className="h-5 w-5" />
+                </button>
+                <button
+                  onClick={() => setIsFilterModalOpen(true)}
+                  className={`flex h-12 w-12 items-center justify-center rounded-2xl border transition active:scale-95 ${startDate || endDate
+                    ? 'bg-ledger-purple border-ledger-purple text-white shadow-glow'
+                    : 'border-white/10 bg-white/5 text-slate-600 dark:text-white/70 hover:bg-white/10'
+                    }`}
+                >
+                  <Calendar className="h-5 w-5" />
+                </button>
+              </div>
+
+              {/* Action Menu Button */}
+              <button
+                onClick={() => setIsActionMenuOpen(true)}
+                className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-slate-600 transition active:scale-95 hover:bg-white/10 dark:text-white/70"
+              >
+                <MoreVertical className="h-5 w-5" />
+              </button>
+            </div>
           </div>
         </div>
 
-        <div className="rounded-3xl border border-white/10 bg-white/90 px-5 py-4 shadow-inner shadow-black/5 dark:border-white/5 dark:bg-ledger-slate/70">
+        <div className="hidden md:block rounded-3xl border border-white/10 bg-white/90 px-5 py-4 shadow-inner shadow-black/5 dark:border-white/5 dark:bg-ledger-slate/70">
+
+          {/* Desktop Filter Inputs */}
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <span className="text-sm font-semibold uppercase tracking-[0.15em] text-slate-600 dark:text-white/70 md:text-xs md:tracking-[0.3em]">Ledger scope</span>
@@ -547,7 +586,7 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
             <MonthlyBalanceChart ledgerId={selectedLedger} />
           </div>
         )}
-      </div>
+      </div >
 
       <ActionMenu
         isOpen={isActionMenuOpen}
@@ -569,221 +608,223 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
         }}
       />
 
-      {transactions.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-ledger-purple/30 bg-white/90 px-6 py-12 text-center shadow-inner shadow-black/5 dark:border-white/20 dark:bg-ledger-slate/70">
-          <div className="mb-4 text-ledger-purple">
-            {filter === 'income' ? (
-              <ArrowUpCircle className="mx-auto h-16 w-16" />
-            ) : (
-              <ArrowDownCircle className="mx-auto h-16 w-16" />
-            )}
-          </div>
-          <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
-            No {filter !== 'all' ? filter : ''} transactions yet
-          </h3>
-          <p className="mt-2 text-sm text-slate-500 dark:text-white/60">
-            Record your first transaction to start tracking your finances.
-          </p>
-          <button
-            onClick={handleNewClick}
-            className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-ledger-accent px-4 py-2 text-sm font-semibold text-white shadow-glow transition hover:opacity-90"
-          >
-            <Plus className="h-4 w-4" />
-            Add Transaction
-          </button>
-        </div>
-      ) : (
-        <>
-          <div className="md:hidden space-y-2">
-            {transactions.map((transaction) => (
-              <TransactionCard
-                key={transaction.id}
-                transaction={transaction}
-                onEdit={() => setEditingTransaction(transaction)}
-                onDelete={() => handleDelete(transaction.id)}
-                onViewHistory={() => setAuditHistoryTransaction(transaction)}
-                showBalance={selectedLedger !== 'all'}
-              />
-            ))}
-          </div>
-
-          <div className="hidden md:block rounded-3xl border border-white/10 bg-white/95 text-slate-900 shadow-inner shadow-black/5 dark:border-white/5 dark:bg-ledger-slate/80">
-            <div className="overflow-x-auto rounded-3xl">
-              <table className="min-w-full divide-y divide-white/10 dark:divide-white/5">
-                <thead className="bg-white/80 text-xs uppercase tracking-wide text-slate-500 dark:bg-white/5 dark:text-white/70">
-                  <tr>
-                    <th className="px-6 py-3 text-left font-semibold">
-                      Date
-                    </th>
-                    <th className="px-6 py-3 text-left font-semibold">
-                      Description
-                    </th>
-                    <th className="px-6 py-3 text-left font-semibold">
-                      Ledger
-                    </th>
-                    <th className="px-6 py-3 text-left font-semibold">
-                      Category
-                    </th>
-                    <th className="px-6 py-3 text-right font-semibold">
-                      Amount
-                    </th>
-                    <th className="px-6 py-3 text-right font-semibold">
-                      Balance
-                    </th>
-                    <th className="px-6 py-3 text-right font-semibold">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/10 dark:divide-white/5">
-                  {transactions.map((transaction) => {
-                    const isIncome = transaction.amount > 0;
-                    return (
-                      <tr key={transaction.id} className="transition hover:bg-black/5 dark:hover:bg-white/5">
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900 dark:text-white">
-                          <div className="flex flex-col">
-                            <span>{format(new Date(transaction.transaction_date), 'MMM dd, yyyy')}</span>
-                            <span className="text-xs text-slate-500 dark:text-white/70">
-                              {format(new Date(transaction.transaction_date), 'h:mm a')}
-                            </span>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 text-sm text-slate-900 dark:text-white">
-                          <div className="font-medium">{transaction.description}</div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500 dark:text-white/70">
-                          <span className="font-medium">{transaction.ledger?.name || '-'}</span>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500 dark:text-white/70">
-                          {transaction.category?.name || '-'}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-slate-900 dark:text-white">
-                          <div className="flex items-center justify-end gap-1">
-                            {isIncome ? (
-                              <ArrowUpCircle className="h-4 w-4 text-income-500" />
-                            ) : (
-                              <ArrowDownCircle className="h-4 w-4 text-expense-500" />
-                            )}
-                            <div className="flex flex-col items-end">
-                              <span className={`font-semibold ${isIncome ? 'text-income-600' : 'text-expense-600'
-                                }`}>
-                                {Math.abs(transaction.amount).toLocaleString('en-US', {
-                                  minimumFractionDigits: (transaction.ledger?.is_crypto || transaction.currency_code === 'BTC') ? 8 : 2,
-                                  maximumFractionDigits: (transaction.ledger?.is_crypto || transaction.currency_code === 'BTC') ? 8 : 2,
-                                })} {transaction.currency_code === 'BTC' ? '₿' : (transaction.currency_code || 'USD')}
-                              </span>
-                              {selectedLedger !== 'all' && transaction.currency_code !== transaction.balanceCurrency && (
-                                <span className="text-xs text-slate-500 dark:text-white/70">
-                                  {Math.abs(transaction.convertedAmount || 0).toLocaleString('en-US', {
-                                    minimumFractionDigits: (transaction.balanceCurrency === 'BTC') ? 8 : 2,
-                                    maximumFractionDigits: (transaction.balanceCurrency === 'BTC') ? 8 : 2,
-                                  })} {transaction.balanceCurrency === 'BTC' ? '₿' : transaction.balanceCurrency}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-right">
-                          {selectedLedger === 'all' ? (
-                            <span className="text-xs text-slate-400 dark:text-white/60 italic">—</span>
-                          ) : (
-                            <div className="flex flex-col items-end">
-                              <span className="font-semibold text-slate-900 dark:text-white">
-                                {(transaction.runningBalance || 0).toLocaleString('en-US', {
-                                  minimumFractionDigits: (transaction.ledger?.is_crypto || (transaction.balanceCurrency || ledgerCurrency) === 'BTC') ? 8 : 2,
-                                  maximumFractionDigits: (transaction.ledger?.is_crypto || (transaction.balanceCurrency || ledgerCurrency) === 'BTC') ? 8 : 2,
-                                })}{' '}
-                                <span className="text-sm font-medium text-slate-500 dark:text-white/70">
-                                  {(transaction.balanceCurrency || ledgerCurrency) === 'BTC' ? '₿' : (transaction.balanceCurrency || ledgerCurrency)}
-                                </span>
-                              </span>
-                            </div>
-                          )}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-right">
-                          <div className="flex items-center justify-end gap-2">
-                            <button
-                              onClick={() => setAuditHistoryTransaction(transaction)}
-                              className="inline-flex items-center rounded-2xl border border-white/20 px-3 py-1 text-slate-600 transition hover:border-ledger-purple hover:text-ledger-purple dark:border-white/10 dark:text-white/70"
-                              title="View transaction history"
-                            >
-                              <Clock className="h-4 w-4" />
-                            </button>
-                            <button
-                              onClick={() => setEditingTransaction(transaction)}
-                              className="inline-flex items-center rounded-2xl border border-blue-200 px-3 py-1 text-blue-600 transition hover:border-blue-400 hover:text-blue-700 dark:border-blue-500/50 dark:text-blue-200"
-                              title="Edit transaction"
-                            >
-                              <EditIcon className="h-4 w-4" />
-                            </button>
-                            <button
-                              onClick={() => handleDelete(transaction.id)}
-                              className="inline-flex items-center rounded-2xl border border-rose-200 px-3 py-1 text-rose-600 transition hover:border-rose-400 hover:text-rose-700 dark:border-rose-500/60 dark:text-rose-200"
-                              title="Delete transaction"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+      {
+        transactions.length === 0 ? (
+          <div className="rounded-3xl border border-dashed border-ledger-purple/30 bg-white/90 px-6 py-12 text-center shadow-inner shadow-black/5 dark:border-white/20 dark:bg-ledger-slate/70">
+            <div className="mb-4 text-ledger-purple">
+              {filter === 'income' ? (
+                <ArrowUpCircle className="mx-auto h-16 w-16" />
+              ) : (
+                <ArrowDownCircle className="mx-auto h-16 w-16" />
+              )}
             </div>
+            <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
+              No {filter !== 'all' ? filter : ''} transactions yet
+            </h3>
+            <p className="mt-2 text-sm text-slate-500 dark:text-white/60">
+              Record your first transaction to start tracking your finances.
+            </p>
+            <button
+              onClick={handleNewClick}
+              className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-ledger-accent px-4 py-2 text-sm font-semibold text-white shadow-glow transition hover:opacity-90"
+            >
+              <Plus className="h-4 w-4" />
+              Add Transaction
+            </button>
           </div>
+        ) : (
+          <>
+            <div className="md:hidden space-y-2">
+              {transactions.map((transaction) => (
+                <TransactionCard
+                  key={transaction.id}
+                  transaction={transaction}
+                  onEdit={() => setEditingTransaction(transaction)}
+                  onDelete={() => handleDelete(transaction.id)}
+                  onViewHistory={() => setAuditHistoryTransaction(transaction)}
+                  showBalance={selectedLedger !== 'all'}
+                />
+              ))}
+            </div>
 
-          {totalCount > itemsPerPage && (
-            <div className="rounded-3xl border border-white/10 bg-white/90 px-4 py-4 shadow-inner shadow-black/5 dark:border-white/5 dark:bg-ledger-slate/80">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <button
-                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                  disabled={currentPage === 1}
-                  className="inline-flex items-center gap-2 rounded-2xl border border-white/20 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:border-ledger-purple hover:text-ledger-purple disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:text-white/70"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                  Previous
-                </button>
-
-                <div className="flex items-center gap-2">
-                  {Array.from({ length: Math.ceil(totalCount / itemsPerPage) }, (_, i) => i + 1)
-                    .filter(page => {
-                      const totalPages = Math.ceil(totalCount / itemsPerPage);
-                      return page === 1 ||
-                        page === totalPages ||
-                        (page >= currentPage - 1 && page <= currentPage + 1);
-                    })
-                    .map((page, index, array) => (
-                      <div key={page} className="flex items-center">
-                        {index > 0 && array[index - 1] !== page - 1 && (
-                          <span className="px-2 text-gray-400">...</span>
-                        )}
-                        <button
-                          onClick={() => setCurrentPage(page)}
-                          className={`rounded-2xl px-4 py-2 text-sm font-semibold transition ${currentPage === page
-                            ? 'bg-ledger-accent text-white shadow-glow'
-                            : 'border border-white/30 text-slate-600 hover:border-ledger-purple hover:text-ledger-purple dark:border-white/10 dark:text-white/70'
-                            }`}
-                        >
-                          {page}
-                        </button>
-                      </div>
-                    ))}
-                </div>
-
-                <button
-                  onClick={() => setCurrentPage(p => Math.min(Math.ceil(totalCount / itemsPerPage), p + 1))}
-                  disabled={currentPage >= Math.ceil(totalCount / itemsPerPage)}
-                  className="inline-flex items-center gap-2 rounded-2xl border border-white/20 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:border-ledger-purple hover:text-ledger-purple disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:text-white/70"
-                >
-                  Next
-                  <ChevronRight className="h-4 w-4" />
-                </button>
+            <div className="hidden md:block rounded-3xl border border-white/10 bg-white/95 text-slate-900 shadow-inner shadow-black/5 dark:border-white/5 dark:bg-ledger-slate/80">
+              <div className="overflow-x-auto rounded-3xl">
+                <table className="min-w-full divide-y divide-white/10 dark:divide-white/5">
+                  <thead className="bg-white/80 text-xs uppercase tracking-wide text-slate-500 dark:bg-white/5 dark:text-white/70">
+                    <tr>
+                      <th className="px-6 py-3 text-left font-semibold">
+                        Date
+                      </th>
+                      <th className="px-6 py-3 text-left font-semibold">
+                        Description
+                      </th>
+                      <th className="px-6 py-3 text-left font-semibold">
+                        Ledger
+                      </th>
+                      <th className="px-6 py-3 text-left font-semibold">
+                        Category
+                      </th>
+                      <th className="px-6 py-3 text-right font-semibold">
+                        Amount
+                      </th>
+                      <th className="px-6 py-3 text-right font-semibold">
+                        Balance
+                      </th>
+                      <th className="px-6 py-3 text-right font-semibold">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/10 dark:divide-white/5">
+                    {transactions.map((transaction) => {
+                      const isIncome = transaction.amount > 0;
+                      return (
+                        <tr key={transaction.id} className="transition hover:bg-black/5 dark:hover:bg-white/5">
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900 dark:text-white">
+                            <div className="flex flex-col">
+                              <span>{format(new Date(transaction.transaction_date), 'MMM dd, yyyy')}</span>
+                              <span className="text-xs text-slate-500 dark:text-white/70">
+                                {format(new Date(transaction.transaction_date), 'h:mm a')}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 text-sm text-slate-900 dark:text-white">
+                            <div className="font-medium">{transaction.description}</div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500 dark:text-white/70">
+                            <span className="font-medium">{transaction.ledger?.name || '-'}</span>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500 dark:text-white/70">
+                            {transaction.category?.name || '-'}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-slate-900 dark:text-white">
+                            <div className="flex items-center justify-end gap-1">
+                              {isIncome ? (
+                                <ArrowUpCircle className="h-4 w-4 text-income-500" />
+                              ) : (
+                                <ArrowDownCircle className="h-4 w-4 text-expense-500" />
+                              )}
+                              <div className="flex flex-col items-end">
+                                <span className={`font-semibold ${isIncome ? 'text-income-600' : 'text-expense-600'
+                                  }`}>
+                                  {Math.abs(transaction.amount).toLocaleString('en-US', {
+                                    minimumFractionDigits: (transaction.ledger?.is_crypto || transaction.currency_code === 'BTC') ? 8 : 2,
+                                    maximumFractionDigits: (transaction.ledger?.is_crypto || transaction.currency_code === 'BTC') ? 8 : 2,
+                                  })} {transaction.currency_code === 'BTC' ? '₿' : (transaction.currency_code || 'USD')}
+                                </span>
+                                {selectedLedger !== 'all' && transaction.currency_code !== transaction.balanceCurrency && (
+                                  <span className="text-xs text-slate-500 dark:text-white/70">
+                                    {Math.abs(transaction.convertedAmount || 0).toLocaleString('en-US', {
+                                      minimumFractionDigits: (transaction.balanceCurrency === 'BTC') ? 8 : 2,
+                                      maximumFractionDigits: (transaction.balanceCurrency === 'BTC') ? 8 : 2,
+                                    })} {transaction.balanceCurrency === 'BTC' ? '₿' : transaction.balanceCurrency}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-right">
+                            {selectedLedger === 'all' ? (
+                              <span className="text-xs text-slate-400 dark:text-white/60 italic">—</span>
+                            ) : (
+                              <div className="flex flex-col items-end">
+                                <span className="font-semibold text-slate-900 dark:text-white">
+                                  {(transaction.runningBalance || 0).toLocaleString('en-US', {
+                                    minimumFractionDigits: (transaction.ledger?.is_crypto || (transaction.balanceCurrency || ledgerCurrency) === 'BTC') ? 8 : 2,
+                                    maximumFractionDigits: (transaction.ledger?.is_crypto || (transaction.balanceCurrency || ledgerCurrency) === 'BTC') ? 8 : 2,
+                                  })}{' '}
+                                  <span className="text-sm font-medium text-slate-500 dark:text-white/70">
+                                    {(transaction.balanceCurrency || ledgerCurrency) === 'BTC' ? '₿' : (transaction.balanceCurrency || ledgerCurrency)}
+                                  </span>
+                                </span>
+                              </div>
+                            )}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-right">
+                            <div className="flex items-center justify-end gap-2">
+                              <button
+                                onClick={() => setAuditHistoryTransaction(transaction)}
+                                className="inline-flex items-center rounded-2xl border border-white/20 px-3 py-1 text-slate-600 transition hover:border-ledger-purple hover:text-ledger-purple dark:border-white/10 dark:text-white/70"
+                                title="View transaction history"
+                              >
+                                <Clock className="h-4 w-4" />
+                              </button>
+                              <button
+                                onClick={() => setEditingTransaction(transaction)}
+                                className="inline-flex items-center rounded-2xl border border-blue-200 px-3 py-1 text-blue-600 transition hover:border-blue-400 hover:text-blue-700 dark:border-blue-500/50 dark:text-blue-200"
+                                title="Edit transaction"
+                              >
+                                <EditIcon className="h-4 w-4" />
+                              </button>
+                              <button
+                                onClick={() => handleDelete(transaction.id)}
+                                className="inline-flex items-center rounded-2xl border border-rose-200 px-3 py-1 text-rose-600 transition hover:border-rose-400 hover:text-rose-700 dark:border-rose-500/60 dark:text-rose-200"
+                                title="Delete transaction"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
             </div>
-          )}
-        </>
-      )}
+
+            {totalCount > itemsPerPage && (
+              <div className="rounded-3xl border border-white/10 bg-white/90 px-4 py-4 shadow-inner shadow-black/5 dark:border-white/5 dark:bg-ledger-slate/80">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <button
+                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                    disabled={currentPage === 1}
+                    className="inline-flex items-center gap-2 rounded-2xl border border-white/20 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:border-ledger-purple hover:text-ledger-purple disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:text-white/70"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                    Previous
+                  </button>
+
+                  <div className="flex items-center gap-2">
+                    {Array.from({ length: Math.ceil(totalCount / itemsPerPage) }, (_, i) => i + 1)
+                      .filter(page => {
+                        const totalPages = Math.ceil(totalCount / itemsPerPage);
+                        return page === 1 ||
+                          page === totalPages ||
+                          (page >= currentPage - 1 && page <= currentPage + 1);
+                      })
+                      .map((page, index, array) => (
+                        <div key={page} className="flex items-center">
+                          {index > 0 && array[index - 1] !== page - 1 && (
+                            <span className="px-2 text-gray-400">...</span>
+                          )}
+                          <button
+                            onClick={() => setCurrentPage(page)}
+                            className={`rounded-2xl px-4 py-2 text-sm font-semibold transition ${currentPage === page
+                              ? 'bg-ledger-accent text-white shadow-glow'
+                              : 'border border-white/30 text-slate-600 hover:border-ledger-purple hover:text-ledger-purple dark:border-white/10 dark:text-white/70'
+                              }`}
+                          >
+                            {page}
+                          </button>
+                        </div>
+                      ))}
+                  </div>
+
+                  <button
+                    onClick={() => setCurrentPage(p => Math.min(Math.ceil(totalCount / itemsPerPage), p + 1))}
+                    disabled={currentPage >= Math.ceil(totalCount / itemsPerPage)}
+                    className="inline-flex items-center gap-2 rounded-2xl border border-white/20 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:border-ledger-purple hover:text-ledger-purple disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:text-white/70"
+                  >
+                    Next
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
+        )
+      }
     </>
   );
 }
