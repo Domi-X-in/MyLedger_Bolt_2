@@ -63,15 +63,32 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
     try {
       setLoading(true);
 
-      const { data: transactions, error } = await supabase
-        .from('transactions')
-        .select('transaction_date, amount')
-        .eq('ledger_id', ledgerId)
-        .order('transaction_date', { ascending: true });
+      // Fetch all transactions using pagination to overcome Supabase's limit
+      let allTransactions: any[] = [];
+      let page = 0;
+      const pageSize = 1000;
+      let hasMore = true;
 
-      if (error) throw error;
+      while (hasMore) {
+        const { data: transactions, error } = await supabase
+          .from('transactions')
+          .select('transaction_date, amount')
+          .eq('ledger_id', ledgerId)
+          .order('transaction_date', { ascending: true })
+          .range(page * pageSize, (page + 1) * pageSize - 1);
 
-      if (!transactions || transactions.length === 0) {
+        if (error) throw error;
+
+        if (transactions && transactions.length > 0) {
+          allTransactions = [...allTransactions, ...transactions];
+          hasMore = transactions.length === pageSize;
+          page++;
+        } else {
+          hasMore = false;
+        }
+      }
+
+      if (!allTransactions || allTransactions.length === 0) {
         setData([]);
         setFilteredData([]);
         return;
@@ -79,7 +96,7 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
 
       const monthlyMap = new Map<string, { income: number; expenses: number }>();
 
-      transactions.forEach((transaction) => {
+      allTransactions.forEach((transaction) => {
         if (!transaction.transaction_date || transaction.amount == null) {
           return;
         }
@@ -100,7 +117,7 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
             monthData.expenses += Math.abs(transaction.amount);
           }
         } catch (err) {
-          console.error('Error parsing transaction date:', err);
+          console.error('Error parsing transaction date:', err, transaction);
         }
       });
 
@@ -362,8 +379,8 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
                 <button
                   onClick={() => handleTimeRangeChange('3M')}
                   className={`px-3 py-1.5 text-xs font-medium transition ${timeRange === '3M'
-                      ? 'bg-primary-600 text-white'
-                      : 'bg-white text-gray-700 hover:bg-gray-50'
+                    ? 'bg-primary-600 text-white'
+                    : 'bg-white text-gray-700 hover:bg-gray-50'
                     }`}
                 >
                   3M
@@ -371,8 +388,8 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
                 <button
                   onClick={() => handleTimeRangeChange('6M')}
                   className={`px-3 py-1.5 text-xs font-medium border-l border-gray-300 transition ${timeRange === '6M'
-                      ? 'bg-primary-600 text-white'
-                      : 'bg-white text-gray-700 hover:bg-gray-50'
+                    ? 'bg-primary-600 text-white'
+                    : 'bg-white text-gray-700 hover:bg-gray-50'
                     }`}
                 >
                   6M
@@ -380,8 +397,8 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
                 <button
                   onClick={() => handleTimeRangeChange('1Y')}
                   className={`px-3 py-1.5 text-xs font-medium border-l border-gray-300 transition ${timeRange === '1Y'
-                      ? 'bg-primary-600 text-white'
-                      : 'bg-white text-gray-700 hover:bg-gray-50'
+                    ? 'bg-primary-600 text-white'
+                    : 'bg-white text-gray-700 hover:bg-gray-50'
                     }`}
                 >
                   1Y
@@ -389,8 +406,8 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
                 <button
                   onClick={() => handleTimeRangeChange('All')}
                   className={`px-3 py-1.5 text-xs font-medium border-l border-gray-300 transition ${timeRange === 'All'
-                      ? 'bg-primary-600 text-white'
-                      : 'bg-white text-gray-700 hover:bg-gray-50'
+                    ? 'bg-primary-600 text-white'
+                    : 'bg-white text-gray-700 hover:bg-gray-50'
                     }`}
                 >
                   All
@@ -467,8 +484,8 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
                 <button
                   onClick={() => handleTimeRangeChange('3M')}
                   className={`px-3 py-1.5 text-xs font-medium transition ${timeRange === '3M'
-                      ? 'bg-primary-600 text-white'
-                      : 'bg-white text-gray-700 hover:bg-gray-50'
+                    ? 'bg-primary-600 text-white'
+                    : 'bg-white text-gray-700 hover:bg-gray-50'
                     }`}
                 >
                   3M
@@ -476,8 +493,8 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
                 <button
                   onClick={() => handleTimeRangeChange('6M')}
                   className={`px-3 py-1.5 text-xs font-medium border-l border-gray-300 transition ${timeRange === '6M'
-                      ? 'bg-primary-600 text-white'
-                      : 'bg-white text-gray-700 hover:bg-gray-50'
+                    ? 'bg-primary-600 text-white'
+                    : 'bg-white text-gray-700 hover:bg-gray-50'
                     }`}
                 >
                   6M
@@ -485,8 +502,8 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
                 <button
                   onClick={() => handleTimeRangeChange('1Y')}
                   className={`px-3 py-1.5 text-xs font-medium border-l border-gray-300 transition ${timeRange === '1Y'
-                      ? 'bg-primary-600 text-white'
-                      : 'bg-white text-gray-700 hover:bg-gray-50'
+                    ? 'bg-primary-600 text-white'
+                    : 'bg-white text-gray-700 hover:bg-gray-50'
                     }`}
                 >
                   1Y
@@ -494,8 +511,8 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
                 <button
                   onClick={() => handleTimeRangeChange('All')}
                   className={`px-3 py-1.5 text-xs font-medium border-l border-gray-300 transition ${timeRange === 'All'
-                      ? 'bg-primary-600 text-white'
-                      : 'bg-white text-gray-700 hover:bg-gray-50'
+                    ? 'bg-primary-600 text-white'
+                    : 'bg-white text-gray-700 hover:bg-gray-50'
                     }`}
                 >
                   All
