@@ -67,6 +67,13 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
   const [endDate, setEndDate] = useState<string>(
     searchParams.get('endDate') || ''
   );
+  // Internal state for date inputs to prevent URL updates during month navigation
+  const [internalStartDate, setInternalStartDate] = useState<string>(
+    searchParams.get('startDate') || ''
+  );
+  const [internalEndDate, setInternalEndDate] = useState<string>(
+    searchParams.get('endDate') || ''
+  );
 
   const hasAppliedInitialLedger = useRef(false);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
@@ -485,17 +492,59 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <input
                   type="date"
-                  value={startDate}
-                  max={endDate || undefined}
-                  onChange={(e) => setStartDate(e.target.value)}
+                  value={internalStartDate}
+                  max={internalEndDate || undefined}
+                  onChange={(e) => {
+                    const newValue = e.target.value;
+                    // Update internal state immediately
+                    setInternalStartDate(newValue);
+
+                    // If a complete date is selected (length 10 = YYYY-MM-DD), apply filter immediately
+                    if (newValue.length === 10 && e.target.validity.valid) {
+                      setStartDate(newValue);
+                    } else if (newValue === '') {
+                      // If cleared, apply immediately
+                      setStartDate('');
+                    }
+                  }}
+                  onBlur={(e) => {
+                    // Sync on blur to ensure consistency
+                    if (e.target.value === '' || e.target.validity.valid) {
+                      setStartDate(e.target.value);
+                    } else {
+                      // Reset to last valid value
+                      setInternalStartDate(startDate);
+                    }
+                  }}
                   className="rounded-2xl border border-white/30 bg-white/70 px-4 py-2 text-base text-slate-700 shadow-inner shadow-black/5 focus:border-ledger-purple focus:outline-none focus:ring-2 focus:ring-ledger-purple/30 dark:border-white/10 dark:bg-white/10 dark:text-white md:text-sm"
                 />
                 <span className="text-center text-sm font-semibold uppercase tracking-[0.2em] text-slate-500 sm:px-2 md:text-xs md:tracking-[0.3em]">to</span>
                 <input
                   type="date"
-                  value={endDate}
-                  min={startDate || undefined}
-                  onChange={(e) => setEndDate(e.target.value)}
+                  value={internalEndDate}
+                  min={internalStartDate || undefined}
+                  onChange={(e) => {
+                    const newValue = e.target.value;
+                    // Update internal state immediately
+                    setInternalEndDate(newValue);
+
+                    // If a complete date is selected (length 10 = YYYY-MM-DD), apply filter immediately
+                    if (newValue.length === 10 && e.target.validity.valid) {
+                      setEndDate(newValue);
+                    } else if (newValue === '') {
+                      // If cleared, apply immediately
+                      setEndDate('');
+                    }
+                  }}
+                  onBlur={(e) => {
+                    // Sync on blur to ensure consistency
+                    if (e.target.value === '' || e.target.validity.valid) {
+                      setEndDate(e.target.value);
+                    } else {
+                      // Reset to last valid value
+                      setInternalEndDate(endDate);
+                    }
+                  }}
                   className="rounded-2xl border border-white/30 bg-white/70 px-4 py-2 text-base text-slate-700 shadow-inner shadow-black/5 focus:border-ledger-purple focus:outline-none focus:ring-2 focus:ring-ledger-purple/30 dark:border-white/10 dark:bg-white/10 dark:text-white md:text-sm"
                 />
                 {(startDate || endDate) && (
@@ -504,6 +553,8 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                     onClick={() => {
                       setStartDate('');
                       setEndDate('');
+                      setInternalStartDate('');
+                      setInternalEndDate('');
                     }}
                     className="rounded-2xl border border-white/30 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:border-ledger-purple hover:text-ledger-purple dark:border-white/10 dark:text-white/70"
                   >
