@@ -14,6 +14,7 @@ interface LedgerBalance {
   name: string;
   balance: number;
   currency: string;
+  is_crypto?: boolean;
 }
 
 export default function LedgerBalancesChart() {
@@ -32,7 +33,7 @@ export default function LedgerBalancesChart() {
         .from('ledger_balances')
         .select(`
           balance,
-          ledger:ledger_id(name, currency_code)
+          ledger:ledger_id(name, currency_code, is_crypto)
         `);
 
       if (balances) {
@@ -52,6 +53,7 @@ export default function LedgerBalancesChart() {
               name: (b.ledger as any).name,
               balance: balanceUSD,
               currency: (b.ledger as any).currency_code,
+              is_crypto: (b.ledger as any).is_crypto,
             });
           }
         }
@@ -100,9 +102,13 @@ export default function LedgerBalancesChart() {
             const value = context.parsed || 0;
             const total = context.dataset.data.reduce((a: number, b: number) => a + b, 0);
             const percentage = ((value / total) * 100).toFixed(1);
+            // Retrieve is_crypto from original data (we can assume index matches)
+            const item = data[context.dataIndex];
+            const decimals = item?.is_crypto ? 8 : 2;
+
             return `${label}: $${value.toLocaleString('en-US', {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
+              minimumFractionDigits: decimals,
+              maximumFractionDigits: decimals,
             })} (${percentage}%)`;
           },
         },

@@ -31,9 +31,12 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
   const [isExpanded, setIsExpanded] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(false);
+  const [isCrypto, setIsCrypto] = useState(false);
+  const [currencyCode, setCurrencyCode] = useState('USD');
   const chartRef = useRef<ChartJS>(null);
 
   useEffect(() => {
+    fetchLedgerDetails();
     fetchChartData();
   }, [ledgerId]);
 
@@ -147,6 +150,23 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
       setFilteredData([]);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchLedgerDetails = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('ledgers')
+        .select('is_crypto, currency_code')
+        .eq('id', ledgerId)
+        .single();
+
+      if (data) {
+        setIsCrypto(data.is_crypto || false);
+        setCurrencyCode(data.currency_code);
+      }
+    } catch (error) {
+      console.error('Error fetching ledger details:', error);
     }
   };
 
@@ -265,18 +285,19 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
           label: function (context: any) {
             const label = context.dataset.label || '';
             const value = context.parsed.y;
+            const decimals = isCrypto ? 8 : 2;
 
             if (label === 'Expenses') {
-              return `${label}: $${Math.abs(value).toLocaleString('en-US', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })}`;
+              return `${label}: ${Math.abs(value).toLocaleString('en-US', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals,
+              })} ${currencyCode}`;
             }
 
-            return `${label}: $${value.toLocaleString('en-US', {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
-            })}`;
+            return `${label}: ${value.toLocaleString('en-US', {
+              minimumFractionDigits: decimals,
+              maximumFractionDigits: decimals,
+            })} ${currencyCode}`;
           },
         },
       },
@@ -326,7 +347,11 @@ export default function MonthlyBalanceChart({ ledgerId }: MonthlyBalanceChartPro
         ticks: {
           color: isDarkMode ? 'rgb(156, 163, 175)' : 'rgb(107, 114, 128)',
           callback: function (value: any) {
-            return '$' + Math.abs(value).toLocaleString();
+            const decimals = isCrypto ? 8 : 0;
+            return Math.abs(value).toLocaleString('en-US', {
+              minimumFractionDigits: decimals > 0 ? 2 : 0, // Keep axis cleaner
+              maximumFractionDigits: decimals > 0 ? 4 : 0,
+            });
           },
         },
         grid: {

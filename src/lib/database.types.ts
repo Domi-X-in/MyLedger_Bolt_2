@@ -79,6 +79,9 @@ export interface Database {
           currency_code: string
           initial_balance: number
           is_archived: boolean
+          ledger_type: string
+          is_shared: boolean
+          is_crypto: boolean
           created_at: string
           updated_at: string
         }
@@ -90,6 +93,9 @@ export interface Database {
           currency_code?: string
           initial_balance?: number
           is_archived?: boolean
+          ledger_type: string
+          is_shared?: boolean
+          is_crypto?: boolean
           created_at?: string
           updated_at?: string
         }
@@ -101,6 +107,9 @@ export interface Database {
           currency_code?: string
           initial_balance?: number
           is_archived?: boolean
+          ledger_type?: string
+          is_shared?: boolean
+          is_crypto?: boolean
           created_at?: string
           updated_at?: string
         }

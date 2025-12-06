@@ -16,7 +16,7 @@ import AuditHistoryModal from './AuditHistoryModal';
 type Transaction = Database['public']['Tables']['transactions']['Row'] & {
   category: Database['public']['Tables']['transaction_categories']['Row'] | null;
   transaction_type: Database['public']['Tables']['transaction_types']['Row'] | null;
-  ledger: { name: string; id: string; currency_code: string } | null;
+  ledger: { name: string; id: string; currency_code: string; is_crypto?: boolean } | null;
   runningBalance?: number;
   balanceCurrency?: string;
   convertedAmount?: number;
@@ -283,7 +283,8 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
         ledger: transaction.ledger_name ? {
           name: transaction.ledger_name,
           id: transaction.ledger_id,
-          currency_code: transaction.ledger_currency
+          currency_code: transaction.ledger_currency,
+          is_crypto: transaction.ledger_is_crypto
         } : null,
         runningBalance: transaction.running_balance,
         balanceCurrency: targetCurrency,
@@ -667,16 +668,16 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                               <span className={`font-semibold ${isIncome ? 'text-income-600' : 'text-expense-600'
                                 }`}>
                                 {Math.abs(transaction.amount).toLocaleString('en-US', {
-                                  minimumFractionDigits: 2,
-                                  maximumFractionDigits: 2,
-                                })} {transaction.currency_code || 'USD'}
+                                  minimumFractionDigits: (transaction.ledger?.is_crypto || transaction.currency_code === 'BTC') ? 8 : 2,
+                                  maximumFractionDigits: (transaction.ledger?.is_crypto || transaction.currency_code === 'BTC') ? 8 : 2,
+                                })} {transaction.currency_code === 'BTC' ? '₿' : (transaction.currency_code || 'USD')}
                               </span>
                               {selectedLedger !== 'all' && transaction.currency_code !== transaction.balanceCurrency && (
                                 <span className="text-xs text-slate-500 dark:text-white/70">
                                   {Math.abs(transaction.convertedAmount || 0).toLocaleString('en-US', {
-                                    minimumFractionDigits: 2,
-                                    maximumFractionDigits: 2,
-                                  })} {transaction.balanceCurrency}
+                                    minimumFractionDigits: (transaction.balanceCurrency === 'BTC') ? 8 : 2,
+                                    maximumFractionDigits: (transaction.balanceCurrency === 'BTC') ? 8 : 2,
+                                  })} {transaction.balanceCurrency === 'BTC' ? '₿' : transaction.balanceCurrency}
                                 </span>
                               )}
                             </div>
@@ -689,11 +690,11 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                             <div className="flex flex-col items-end">
                               <span className="font-semibold text-slate-900 dark:text-white">
                                 {(transaction.runningBalance || 0).toLocaleString('en-US', {
-                                  minimumFractionDigits: 2,
-                                  maximumFractionDigits: 2,
+                                  minimumFractionDigits: (transaction.ledger?.is_crypto || (transaction.balanceCurrency || ledgerCurrency) === 'BTC') ? 8 : 2,
+                                  maximumFractionDigits: (transaction.ledger?.is_crypto || (transaction.balanceCurrency || ledgerCurrency) === 'BTC') ? 8 : 2,
                                 })}{' '}
                                 <span className="text-sm font-medium text-slate-500 dark:text-white/70">
-                                  {transaction.balanceCurrency || ledgerCurrency}
+                                  {(transaction.balanceCurrency || ledgerCurrency) === 'BTC' ? '₿' : (transaction.balanceCurrency || ledgerCurrency)}
                                 </span>
                               </span>
                             </div>

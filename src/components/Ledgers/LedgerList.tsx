@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Database } from '../../lib/database.types';
 import { Wallet, Plus, CreditCard as Edit, Archive, Users, Trash2, Share2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 
 type Ledger = Database['public']['Tables']['ledgers']['Row'];
@@ -199,24 +200,25 @@ export default function LedgerList({ onEdit, onNew, onShare }: LedgerListProps) 
           {ledgers.map((ledger) => (
             <div
               key={ledger.id}
-              className={`rounded-3xl border border-white/10 bg-white/95 p-6 text-slate-900 shadow-inner shadow-black/5 transition hover:-translate-y-0.5 hover:shadow-black/10 dark:border-white/5 dark:bg-ledger-slate/80 dark:text-white ${
-                ledger.is_archived ? 'opacity-75' : ''
-              }`}
+              className={`rounded-3xl border border-white/10 bg-white/95 p-6 text-slate-900 shadow-inner shadow-black/5 transition hover:-translate-y-0.5 hover:shadow-black/10 dark:border-white/5 dark:bg-ledger-slate/80 dark:text-white ${ledger.is_archived ? 'opacity-75' : ''
+                }`}
             >
               <div className="flex items-start justify-between mb-4">
-                <div className="flex items-center">
+                <Link
+                  to={`/transactions?ledger=${ledger.id}`}
+                  className="flex items-center group cursor-pointer"
+                >
                   <div
-                    className={`rounded-2xl p-3 ${
-                      ledger.is_archived ? 'bg-slate-200/60 text-slate-500' : 'bg-ledger-purple/10 text-ledger-purple'
-                    }`}
+                    className={`rounded-2xl p-3 transition-colors ${ledger.is_archived ? 'bg-slate-200/60 text-slate-500' : 'bg-ledger-purple/10 text-ledger-purple group-hover:bg-ledger-purple/20'
+                      }`}
                   >
                     <Wallet className="h-5 w-5" />
                   </div>
                   <div className="ml-4">
-                    <h3 className="text-lg font-semibold">{ledger.name}</h3>
+                    <h3 className="text-lg font-semibold group-hover:text-ledger-purple transition-colors">{ledger.name}</h3>
                     <p className="text-sm text-slate-500">{ledger.ledger_type}</p>
                   </div>
-                </div>
+                </Link>
               </div>
 
               {ledger.description && (
@@ -226,9 +228,8 @@ export default function LedgerList({ onEdit, onNew, onShare }: LedgerListProps) 
               <div className="mb-4">
                 <div className="text-xs uppercase tracking-[0.2em] text-slate-500">Current balance</div>
                 <div
-                  className={`mt-1 text-3xl font-semibold ${
-                    ledger.balance >= 0 ? 'text-income-500' : 'text-expense-500'
-                  }`}
+                  className={`mt-1 text-3xl font-semibold ${ledger.balance >= 0 ? 'text-income-500' : 'text-expense-500'
+                    }`}
                 >
                   ${Math.abs(ledger.balance).toLocaleString('en-US', {
                     minimumFractionDigits: 2,

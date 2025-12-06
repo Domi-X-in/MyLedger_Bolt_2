@@ -311,7 +311,7 @@ export default function ExchangeRateManagement() {
                       1 {rate.from_currency} = ${rate.rate.toFixed(6)} {rate.to_currency}
                     </div>
                     <div className="text-xs text-slate-500 dark:text-white/60">
-                      $1 {rate.to_currency} = {(1 / rate.rate).toFixed(2)} {rate.from_currency}
+                      $1 {rate.to_currency} = {(1 / rate.rate).toFixed(8)} {rate.from_currency}
                     </div>
                   </td>
                   <td className="px-6 py-4 text-sm text-slate-500 dark:text-white/60">

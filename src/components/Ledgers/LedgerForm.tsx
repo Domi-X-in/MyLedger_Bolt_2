@@ -24,6 +24,7 @@ export default function LedgerForm({ ledger, onClose, onSuccess }: LedgerFormPro
     currency_code: 'USD',
     initial_balance: '0.00',
     is_shared: false,
+    is_crypto: false,
   });
   const [loading, setLoading] = useState(false);
   const [currencies, setCurrencies] = useState<Currency[]>([]);
@@ -39,6 +40,7 @@ export default function LedgerForm({ ledger, onClose, onSuccess }: LedgerFormPro
         currency_code: ledger.currency_code,
         initial_balance: '0.00',
         is_shared: ledger.is_shared,
+        is_crypto: ledger.is_crypto || false,
       });
     }
   }, [ledger]);
@@ -71,6 +73,7 @@ export default function LedgerForm({ ledger, onClose, onSuccess }: LedgerFormPro
             ledger_type: formData.ledger_type,
             currency_code: formData.currency_code,
             is_shared: formData.is_shared,
+            is_crypto: formData.is_crypto,
           })
           .eq('id', ledger.id);
 
@@ -89,6 +92,7 @@ export default function LedgerForm({ ledger, onClose, onSuccess }: LedgerFormPro
             currency_code: formData.currency_code,
             owner_id: user.id,
             is_shared: formData.is_shared,
+            is_crypto: formData.is_crypto,
           })
           .select()
           .single();
@@ -232,17 +236,32 @@ export default function LedgerForm({ ledger, onClose, onSuccess }: LedgerFormPro
             </div>
           )}
 
-          <div className="flex items-center">
-            <input
-              id="is_shared"
-              type="checkbox"
-              checked={formData.is_shared}
-              onChange={(e) => setFormData({ ...formData, is_shared: e.target.checked })}
-              className="h-4 w-4 text-primary-600 dark:text-ledger-purple focus:ring-primary-500 dark:focus:ring-ledger-purple border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-ledger-charcoal"
-            />
-            <label htmlFor="is_shared" className="ml-2 block text-sm text-gray-700 dark:text-gray-300">
-              Allow sharing with other users
-            </label>
+          <div className="space-y-3">
+            <div className="flex items-center">
+              <input
+                id="is_shared"
+                type="checkbox"
+                checked={formData.is_shared}
+                onChange={(e) => setFormData({ ...formData, is_shared: e.target.checked })}
+                className="h-4 w-4 text-primary-600 dark:text-ledger-purple focus:ring-primary-500 dark:focus:ring-ledger-purple border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-ledger-charcoal"
+              />
+              <label htmlFor="is_shared" className="ml-2 block text-sm text-gray-700 dark:text-gray-300">
+                Allow sharing with other users
+              </label>
+            </div>
+
+            <div className="flex items-center">
+              <input
+                id="is_crypto"
+                type="checkbox"
+                checked={formData.is_crypto}
+                onChange={(e) => setFormData({ ...formData, is_crypto: e.target.checked })}
+                className="h-4 w-4 text-primary-600 dark:text-ledger-purple focus:ring-primary-500 dark:focus:ring-ledger-purple border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-ledger-charcoal"
+              />
+              <label htmlFor="is_crypto" className="ml-2 block text-sm text-gray-700 dark:text-gray-300">
+                Crypto Ledger (Support 8 decimal places)
+              </label>
+            </div>
           </div>
 
           <div className="flex gap-3 pt-4">
