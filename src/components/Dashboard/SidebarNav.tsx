@@ -90,9 +90,9 @@ export default function SidebarNav({ isOpen, onToggle }: SidebarNavProps) {
         </nav>
 
         <div className="mt-auto rounded-3xl bg-gradient-to-br from-ledger-purple/30 to-ledger-accent/30 p-4 text-xs text-white/70">
-          <p className="font-semibold text-white">Track smarter</p>
+          <p className="font-semibold text-white">Built by Domingo Diaz</p>
           <p className="mt-1">
-            Stay on top of ledgers, imports, and spending trends with this dashboard preview.
+            All rights reserved. Contact Domingo Diaz for support requests or to share feedback.
           </p>
         </div>
       </aside>
