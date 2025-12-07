@@ -22,6 +22,7 @@ export default function LedgerList({ onEdit, onNew, onShare }: LedgerListProps) 
   const [ledgers, setLedgers] = useState<LedgerWithBalance[]>([]);
   const [loading, setLoading] = useState(true);
   const [showArchived, setShowArchived] = useState(false);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
   useEffect(() => {
     fetchLedgers();
@@ -36,6 +37,8 @@ export default function LedgerList({ onEdit, onNew, onShare }: LedgerListProps) 
         setLoading(false);
         return;
       }
+
+      setCurrentUserId(user.id);
 
       const { data: ownedLedgers, error: ownedError } = await supabase
         .from('ledgers')
@@ -240,7 +243,7 @@ export default function LedgerList({ onEdit, onNew, onShare }: LedgerListProps) 
                   >
                     <Edit className="h-4 w-4" />
                   </button>
-                  {!showArchived && (
+                  {!showArchived && ledger.owner_id === currentUserId && (
                     <button
                       onClick={() => onShare(ledger)}
                       className="rounded-2xl border border-white/20 p-2 text-slate-500 transition hover:border-blue-500 hover:text-blue-500 dark:border-white/10 dark:text-white/70"
