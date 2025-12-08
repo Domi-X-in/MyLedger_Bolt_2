@@ -1,6 +1,8 @@
 import { format } from 'date-fns';
 import { ArrowUpCircle, ArrowDownCircle, BookOpen, Mail } from 'lucide-react';
 import SwipeableCard from './SwipeableCard';
+import { formatUsd, getCurrencyDisplayLabel, isCryptoCurrency, normalizeCurrencyCode } from '../../utils/currencyDisplay';
+import { SupportedCryptoSymbol } from '../../utils/currencyConverter';
 
 interface Transaction {
   id: string;
@@ -11,10 +13,12 @@ interface Transaction {
   notes?: string;
   runningBalance?: number;
   balanceCurrency?: string;
+  convertedAmount?: number;
   ledger?: {
     id: string;
     name: string;
     currency_code: string;
+    is_crypto?: boolean;
   } | null;
   category?: {
     id: string;
@@ -28,11 +32,43 @@ interface TransactionCardProps {
   onDelete: () => void;
   onViewHistory: () => void;
   showBalance?: boolean;
+  ledgerCurrency?: string | null;
+  cryptoPrices?: Partial<Record<SupportedCryptoSymbol, number>>;
 }
 
-export default function TransactionCard({ transaction, onEdit, onDelete, onViewHistory, showBalance = true }: TransactionCardProps) {
+export default function TransactionCard({
+  transaction,
+  onEdit,
+  onDelete,
+  onViewHistory,
+  showBalance = true,
+  ledgerCurrency,
+  cryptoPrices = {},
+}: TransactionCardProps) {
   const isIncome = transaction.amount > 0;
   const isEmailImported = transaction.notes?.includes('Auto-imported from') || transaction.notes?.includes('Make.com');
+
+  const transactionCurrencyCode = normalizeCurrencyCode(transaction.currency_code);
+  const amountFractionDigits = transaction.ledger?.is_crypto || isCryptoCurrency(transactionCurrencyCode) ? 8 : 2;
+  const amountCurrencyLabel = getCurrencyDisplayLabel(transaction.currency_code);
+  let amountUsdValue: number | null = null;
+  if (isCryptoCurrency(transactionCurrencyCode) && cryptoPrices[transactionCurrencyCode] !== undefined) {
+    amountUsdValue = transaction.amount * cryptoPrices[transactionCurrencyCode]!;
+  }
+
+  const effectiveBalanceCurrency = transaction.balanceCurrency || ledgerCurrency || transaction.currency_code;
+  const balanceCurrencyCode = normalizeCurrencyCode(effectiveBalanceCurrency);
+  const balanceCurrencyLabel = getCurrencyDisplayLabel(effectiveBalanceCurrency);
+  const balanceFractionDigits = transaction.ledger?.is_crypto || isCryptoCurrency(balanceCurrencyCode) ? 8 : 2;
+  const balanceValue = transaction.runningBalance || 0;
+  let balanceUsdValue: number | null = null;
+  if (
+    showBalance &&
+    isCryptoCurrency(balanceCurrencyCode) &&
+    cryptoPrices[balanceCurrencyCode] !== undefined
+  ) {
+    balanceUsdValue = balanceValue * cryptoPrices[balanceCurrencyCode]!;
+  }
 
   return (
     <SwipeableCard onEdit={onEdit} onDelete={onDelete} onViewHistory={onViewHistory}>
@@ -76,14 +112,20 @@ export default function TransactionCard({ transaction, onEdit, onDelete, onViewH
                 }`}
               >
                 {Math.abs(transaction.amount).toLocaleString('en-US', {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
+                  minimumFractionDigits: amountFractionDigits,
+                  maximumFractionDigits: amountFractionDigits,
                 })}
               </span>
             </div>
             <span className="text-sm font-medium text-gray-500 dark:text-white/70">
-              {transaction.currency_code || 'USD'}
+              {amountCurrencyLabel}
+              {amountCurrencyLabel !== (transaction.currency_code || 'USD') ? ` ${transaction.currency_code}` : ''}
             </span>
+            {amountUsdValue !== null && (
+              <span className="text-xs text-gray-400 dark:text-white/60">
+                ≈ {formatUsd(amountUsdValue)} USD
+              </span>
+            )}
           </div>
         </div>
 
@@ -107,14 +149,18 @@ export default function TransactionCard({ transaction, onEdit, onDelete, onViewH
           {showBalance ? (
             <div className="flex flex-col items-end text-right">
               <span className="font-semibold text-gray-700 dark:text-white">
-                Bal: {(transaction.runningBalance || 0).toLocaleString('en-US', {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
+                Bal: {balanceValue.toLocaleString('en-US', {
+                  minimumFractionDigits: balanceFractionDigits,
+                  maximumFractionDigits: balanceFractionDigits,
                 })}
               </span>
-              {transaction.balanceCurrency && (
-                <span className="text-xs uppercase tracking-wide text-gray-500 dark:text-white/60">
-                  {transaction.balanceCurrency}
+              <span className="text-xs uppercase tracking-wide text-gray-500 dark:text-white/60">
+                {balanceCurrencyLabel}
+                {balanceCurrencyLabel !== (effectiveBalanceCurrency || 'USD') ? ` ${effectiveBalanceCurrency}` : ''}
+              </span>
+              {balanceUsdValue !== null && (
+                <span className="text-xs text-gray-400 dark:text-white/60">
+                  ≈ {formatUsd(balanceUsdValue)} USD
                 </span>
               )}
             </div>

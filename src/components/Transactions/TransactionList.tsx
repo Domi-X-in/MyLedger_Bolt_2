@@ -12,6 +12,8 @@ import ActionMenu from './ActionMenu';
 import FilterModal from './FilterModal';
 import MonthlyBalanceChart from './MonthlyBalanceChart';
 import AuditHistoryModal from './AuditHistoryModal';
+import { getCryptoUsdSpotPrice, SupportedCryptoSymbol } from '../../utils/currencyConverter';
+import { formatUsd, getCurrencyDisplayLabel, isCryptoCurrency, normalizeCurrencyCode } from '../../utils/currencyDisplay';
 
 type Transaction = Database['public']['Tables']['transactions']['Row'] & {
   category: Database['public']['Tables']['transaction_categories']['Row'] | null;
@@ -51,6 +53,7 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
   const [categories, setCategories] = useState<Category[]>([]);
   const [ledgerCurrency, setLedgerCurrency] = useState<string>('USD');
   const [loading, setLoading] = useState(true);
+  const [cryptoPrices, setCryptoPrices] = useState<Partial<Record<SupportedCryptoSymbol, number>>>({});
 
   const [filter, setFilter] = useState<'all' | 'income' | 'expense'>(
     (searchParams.get('type') as 'all' | 'income' | 'expense') || 'all'
@@ -142,6 +145,55 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
     fetchTransactions();
     fetchTotals();
   }, [filter, selectedLedger, selectedCategory, startDate, endDate, currentPage]);
+
+  useEffect(() => {
+    const symbols = new Set<SupportedCryptoSymbol>();
+
+    transactions.forEach((transaction) => {
+      const transactionCurrency = normalizeCurrencyCode(transaction.currency_code);
+      if (isCryptoCurrency(transactionCurrency)) {
+        symbols.add(transactionCurrency);
+      }
+
+      const balanceCurrency = normalizeCurrencyCode(transaction.balanceCurrency || ledgerCurrency);
+      if (isCryptoCurrency(balanceCurrency)) {
+        symbols.add(balanceCurrency);
+      }
+    });
+
+    if (symbols.size === 0) {
+      return;
+    }
+
+    let isMounted = true;
+
+    (async () => {
+      try {
+        const entries = await Promise.all(
+          Array.from(symbols).map(async (symbol) => {
+            const price = await getCryptoUsdSpotPrice(symbol);
+            return [symbol, price] as const;
+          })
+        );
+
+        if (!isMounted) return;
+
+        setCryptoPrices((prev) => {
+          const next = { ...prev };
+          entries.forEach(([symbol, price]) => {
+            next[symbol] = price;
+          });
+          return next;
+        });
+      } catch (error) {
+        console.error('Failed to fetch crypto prices:', error);
+      }
+    })();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [transactions, ledgerCurrency]);
 
   const fetchLedgers = async () => {
     try {
@@ -643,6 +695,8 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                   onDelete={() => handleDelete(transaction.id)}
                   onViewHistory={() => setAuditHistoryTransaction(transaction)}
                   showBalance={selectedLedger !== 'all'}
+                  ledgerCurrency={ledgerCurrency}
+                  cryptoPrices={cryptoPrices}
                 />
               ))}
             </div>
@@ -678,6 +732,38 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                   <tbody className="divide-y divide-white/10 dark:divide-white/5">
                     {transactions.map((transaction) => {
                       const isIncome = transaction.amount > 0;
+                      const transactionCurrency = normalizeCurrencyCode(transaction.currency_code);
+                      const amountCurrencyLabel = getCurrencyDisplayLabel(transaction.currency_code);
+                      const amountFractionDigits =
+                        transaction.ledger?.is_crypto || isCryptoCurrency(transactionCurrency) ? 8 : 2;
+                      let amountUsdValue: number | null = null;
+                      if (isCryptoCurrency(transactionCurrency)) {
+                        const usdRate = cryptoPrices[transactionCurrency];
+                        if (usdRate !== undefined) {
+                          amountUsdValue = transaction.amount * usdRate;
+                        }
+                      }
+
+                      const balanceCurrencyRaw = transaction.balanceCurrency || ledgerCurrency;
+                      const balanceCurrencyCode = normalizeCurrencyCode(balanceCurrencyRaw);
+                      const balanceCurrencyLabel = getCurrencyDisplayLabel(balanceCurrencyRaw);
+                      const balanceFractionDigits =
+                        transaction.ledger?.is_crypto || isCryptoCurrency(balanceCurrencyCode) ? 8 : 2;
+                      let balanceUsdValue: number | null = null;
+                      if (
+                        selectedLedger !== 'all' &&
+                        isCryptoCurrency(balanceCurrencyCode) &&
+                        cryptoPrices[balanceCurrencyCode] !== undefined &&
+                        transaction.runningBalance !== undefined &&
+                        transaction.runningBalance !== null
+                      ) {
+                        balanceUsdValue = transaction.runningBalance * (cryptoPrices[balanceCurrencyCode] as number);
+                      }
+
+                      const convertedCurrencyCode = normalizeCurrencyCode(transaction.balanceCurrency || ledgerCurrency);
+                      const convertedCurrencyLabel = getCurrencyDisplayLabel(transaction.balanceCurrency || ledgerCurrency);
+                      const convertedFractionDigits = isCryptoCurrency(convertedCurrencyCode) ? 8 : 2;
+
                       return (
                         <tr key={transaction.id} className="transition hover:bg-black/5 dark:hover:bg-white/5">
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900 dark:text-white">
@@ -708,16 +794,22 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                                 <span className={`font-semibold ${isIncome ? 'text-income-600' : 'text-expense-600'
                                   }`}>
                                   {Math.abs(transaction.amount).toLocaleString('en-US', {
-                                    minimumFractionDigits: (transaction.ledger?.is_crypto || transaction.currency_code === 'BTC') ? 8 : 2,
-                                    maximumFractionDigits: (transaction.ledger?.is_crypto || transaction.currency_code === 'BTC') ? 8 : 2,
-                                  })} {transaction.currency_code === 'BTC' ? '₿' : (transaction.currency_code || 'USD')}
+                                    minimumFractionDigits: amountFractionDigits,
+                                    maximumFractionDigits: amountFractionDigits,
+                                  })} {amountCurrencyLabel}
                                 </span>
                                 {selectedLedger !== 'all' && transaction.currency_code !== transaction.balanceCurrency && (
                                   <span className="text-xs text-slate-500 dark:text-white/70">
                                     {Math.abs(transaction.convertedAmount || 0).toLocaleString('en-US', {
-                                      minimumFractionDigits: (transaction.balanceCurrency === 'BTC') ? 8 : 2,
-                                      maximumFractionDigits: (transaction.balanceCurrency === 'BTC') ? 8 : 2,
-                                    })} {transaction.balanceCurrency === 'BTC' ? '₿' : transaction.balanceCurrency}
+                                      minimumFractionDigits: convertedFractionDigits,
+                                      maximumFractionDigits: convertedFractionDigits,
+                                    })}{' '}
+                                    {convertedCurrencyLabel}
+                                  </span>
+                                )}
+                                {amountUsdValue !== null && (
+                                  <span className="text-xs text-slate-400 dark:text-white/60">
+                                    ≈ {formatUsd(amountUsdValue)} USD
                                   </span>
                                 )}
                               </div>
@@ -730,13 +822,18 @@ export default function TransactionList({ onNew, initialLedgerId, initialShowNew
                               <div className="flex flex-col items-end">
                                 <span className="font-semibold text-slate-900 dark:text-white">
                                   {(transaction.runningBalance || 0).toLocaleString('en-US', {
-                                    minimumFractionDigits: (transaction.ledger?.is_crypto || (transaction.balanceCurrency || ledgerCurrency) === 'BTC') ? 8 : 2,
-                                    maximumFractionDigits: (transaction.ledger?.is_crypto || (transaction.balanceCurrency || ledgerCurrency) === 'BTC') ? 8 : 2,
+                                    minimumFractionDigits: balanceFractionDigits,
+                                    maximumFractionDigits: balanceFractionDigits,
                                   })}{' '}
                                   <span className="text-sm font-medium text-slate-500 dark:text-white/70">
-                                    {(transaction.balanceCurrency || ledgerCurrency) === 'BTC' ? '₿' : (transaction.balanceCurrency || ledgerCurrency)}
+                                    {balanceCurrencyLabel}
                                   </span>
                                 </span>
+                                {balanceUsdValue !== null && (
+                                  <span className="text-xs text-slate-400 dark:text-white/60">
+                                    ≈ {formatUsd(balanceUsdValue)} USD
+                                  </span>
+                                )}
                               </div>
                             )}
                           </td>

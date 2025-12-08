@@ -7,6 +7,64 @@ interface ExchangeRate {
   effective_date: string;
 }
 
+export type SupportedCryptoSymbol = 'BTC' | 'ETH';
+
+const CRYPTO_CACHE_TTL_MS = 60_000; // refresh every minute
+const cryptoPriceCache = new Map<SupportedCryptoSymbol, { price: number; fetchedAt: number }>();
+
+function isSupportedCryptoSymbol(symbol: string): symbol is SupportedCryptoSymbol {
+  return symbol === 'BTC' || symbol === 'ETH';
+}
+
+async function fetchCryptoUsdPrice(symbol: SupportedCryptoSymbol): Promise<number> {
+  const cached = cryptoPriceCache.get(symbol);
+  const now = Date.now();
+
+  if (cached && now - cached.fetchedAt < CRYPTO_CACHE_TTL_MS) {
+    return cached.price;
+  }
+
+  const response = await fetch(`https://api.coinbase.com/v2/prices/${symbol}-USD/spot`);
+  if (!response.ok) {
+    throw new Error(`Failed to fetch ${symbol} price from Coinbase: ${response.status}`);
+  }
+
+  const payload = await response.json();
+  const amount = Number(payload?.data?.amount);
+
+  if (!Number.isFinite(amount)) {
+    throw new Error(`Invalid ${symbol} price response from Coinbase`);
+  }
+
+  cryptoPriceCache.set(symbol, { price: amount, fetchedAt: now });
+  return amount;
+}
+
+export async function getCryptoUsdSpotPrice(symbol: SupportedCryptoSymbol): Promise<number> {
+  return fetchCryptoUsdPrice(symbol);
+}
+
+async function getCryptoExchangeRate(
+  fromCurrency: string,
+  toCurrency: string
+): Promise<number | null> {
+  const normalizedFrom = fromCurrency.toUpperCase();
+  const normalizedTo = toCurrency.toUpperCase();
+  const fromIsCrypto = isSupportedCryptoSymbol(normalizedFrom);
+  const toIsCrypto = isSupportedCryptoSymbol(normalizedTo);
+
+  if (fromIsCrypto && normalizedTo === 'USD') {
+    return fetchCryptoUsdPrice(normalizedFrom);
+  }
+
+  if (normalizedFrom === 'USD' && toIsCrypto) {
+    const spotPrice = await fetchCryptoUsdPrice(normalizedTo);
+    return 1 / spotPrice;
+  }
+
+  return null;
+}
+
 export async function convertCurrency(
   amount: number,
   fromCurrency: string,
@@ -35,6 +93,11 @@ async function getExchangeRate(
   toCurrency: string,
   date: string
 ): Promise<number> {
+  const cryptoRate = await getCryptoExchangeRate(fromCurrency, toCurrency);
+  if (cryptoRate !== null) {
+    return cryptoRate;
+  }
+
   // First, try to get direct rate (look backward for historical rate)
   let { data, error } = await supabase
     .from('exchange_rates')

@@ -4,6 +4,8 @@ import DashboardCard from './DashboardCard';
 import { useDashboardFilters } from '../../context/DashboardFiltersContext';
 import { useTransactionsFeed } from '../../hooks/useTransactionsFeed';
 import type { CostRankingPoint } from '../../hooks/useCostRankingData';
+import { getCryptoUsdSpotPrice, SupportedCryptoSymbol } from '../../utils/currencyConverter';
+import { formatUsd, getCurrencyDisplayLabel, isCryptoCurrency, normalizeCurrencyCode } from '../../utils/currencyDisplay';
 
 interface TransactionsCardProps {
   selectedCategory: CostRankingPoint | null;
@@ -14,6 +16,7 @@ export default function TransactionsCard({ selectedCategory, onClearCategory }: 
   const { ledgerId, ledgerCurrency, rangeStart, rangeEnd } = useDashboardFilters();
   const [page, setPage] = useState(0);
   const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [cryptoPrices, setCryptoPrices] = useState<Partial<Record<SupportedCryptoSymbol, number>>>({});
 
   useEffect(() => {
     setPage(0);
@@ -29,13 +32,80 @@ export default function TransactionsCard({ selectedCategory, onClearCategory }: 
     pageSize: itemsPerPage,
   });
 
-  const defaultFormatter = useMemo(() => new Intl.NumberFormat(undefined, {
-    style: 'currency',
-    currency: ledgerCurrency || 'USD',
-    maximumFractionDigits: 2,
-  }), [ledgerCurrency]);
+  const defaultFormatter = useMemo(
+    () =>
+      new Intl.NumberFormat(undefined, {
+        style: 'currency',
+        currency: ledgerCurrency || 'USD',
+        maximumFractionDigits: 2,
+      }),
+    [ledgerCurrency]
+  );
+
+  useEffect(() => {
+    const symbols = new Set<SupportedCryptoSymbol>();
+    const normalizedLedgerCurrency = normalizeCurrencyCode(ledgerCurrency);
+    if (isCryptoCurrency(normalizedLedgerCurrency)) {
+      symbols.add(normalizedLedgerCurrency as SupportedCryptoSymbol);
+    }
+
+    data.forEach((transaction) => {
+      const amountCurrency = normalizeCurrencyCode(transaction.currency_code);
+      if (isCryptoCurrency(amountCurrency)) {
+        symbols.add(amountCurrency as SupportedCryptoSymbol);
+      }
+      const balanceCurrency = normalizeCurrencyCode(transaction.balance_currency);
+      if (isCryptoCurrency(balanceCurrency)) {
+        symbols.add(balanceCurrency as SupportedCryptoSymbol);
+      }
+    });
+
+    if (symbols.size === 0) {
+      return;
+    }
+
+    let isMounted = true;
+    (async () => {
+      try {
+        const entries = await Promise.all(
+          Array.from(symbols).map(async (symbol) => {
+            const price = await getCryptoUsdSpotPrice(symbol);
+            return [symbol, price] as const;
+          })
+        );
+
+        if (!isMounted) return;
+
+        setCryptoPrices((prev) => {
+          const next = { ...prev };
+          entries.forEach(([symbol, price]) => {
+            next[symbol] = price;
+          });
+          return next;
+        });
+      } catch (fetchError) {
+        console.error('Failed to fetch crypto prices for dashboard transactions', fetchError);
+      }
+    })();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [data, ledgerCurrency]);
 
   const formatAmount = (value: number, currencyCode?: string | null) => {
+    const normalized = normalizeCurrencyCode(currencyCode || ledgerCurrency || 'USD');
+    if (isCryptoCurrency(normalized)) {
+      const label = getCurrencyDisplayLabel(currencyCode || normalized);
+      const formatted = Math.abs(value).toLocaleString('en-US', {
+        minimumFractionDigits: 8,
+        maximumFractionDigits: 8,
+      });
+      const suffix = label !== (currencyCode || normalized) ? ` ${currencyCode || normalized}` : '';
+      const sign = value < 0 ? '-' : '';
+      return `${sign}${label}${suffix ? suffix : ''} ${formatted}`;
+    }
+
     if (!currencyCode || currencyCode === ledgerCurrency) {
       return defaultFormatter.format(value);
     }
@@ -44,6 +114,14 @@ export default function TransactionsCard({ selectedCategory, onClearCategory }: 
       currency: currencyCode,
       maximumFractionDigits: 2,
     }).format(value);
+  };
+
+  const getUsdEquivalent = (value: number, currencyCode?: string | null) => {
+    const normalized = normalizeCurrencyCode(currencyCode);
+    if (isCryptoCurrency(normalized) && cryptoPrices[normalized as SupportedCryptoSymbol] !== undefined) {
+      return value * (cryptoPrices[normalized as SupportedCryptoSymbol] as number);
+    }
+    return null;
   };
 
   const totalAmount = useMemo(() => {
@@ -119,6 +197,7 @@ export default function TransactionsCard({ selectedCategory, onClearCategory }: 
                   data.map((transaction) => {
                     const amountToDisplay = transaction.converted_amount ?? transaction.amount;
                     const currencyToUse = transaction.balance_currency || ledgerCurrency || transaction.currency_code || 'USD';
+                    const usdEquivalent = getUsdEquivalent(amountToDisplay, currencyToUse);
                     return (
                       <tr key={transaction.id} className="border-t border-white/5 text-slate-800 dark:text-white">
                         <td className="py-3 text-sm text-slate-600 dark:text-white/70">
@@ -131,7 +210,14 @@ export default function TransactionsCard({ selectedCategory, onClearCategory }: 
                           {transaction.category_name || 'Uncategorized'}
                         </td>
                         <td className="py-3 text-right font-semibold text-ledger-purple">
-                          {formatAmount(amountToDisplay, currencyToUse)}
+                          <div className="flex flex-col items-end">
+                            <span>{formatAmount(amountToDisplay, currencyToUse)}</span>
+                            {usdEquivalent !== null && (
+                              <span className="text-xs font-medium text-slate-500 dark:text-white/70">
+                                ≈ {formatUsd(usdEquivalent)} USD
+                              </span>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     );
@@ -141,12 +227,24 @@ export default function TransactionsCard({ selectedCategory, onClearCategory }: 
             </table>
           </div>
 
-          {data.length > 0 && (
-            <div className="flex items-center justify-end text-sm font-semibold text-ledger-purple">
-              <span className="text-slate-500 dark:text-white/70 mr-2">Total</span>
-              <span>{formatAmount(totalAmount, ledgerCurrency || data[0]?.balance_currency || data[0]?.currency_code || 'USD')}</span>
-            </div>
-          )}
+          {data.length > 0 &&
+            (() => {
+              const totalCurrency = ledgerCurrency || data[0]?.balance_currency || data[0]?.currency_code || 'USD';
+              const totalUsd = getUsdEquivalent(totalAmount, totalCurrency);
+              return (
+                <div className="flex items-center justify-end text-sm font-semibold text-ledger-purple">
+                  <span className="text-slate-500 dark:text-white/70 mr-2">Total</span>
+                  <div className="flex flex-col items-end">
+                    <span>{formatAmount(totalAmount, totalCurrency)}</span>
+                    {totalUsd !== null && (
+                      <span className="text-xs font-medium text-slate-500 dark:text-white/70">
+                        ≈ {formatUsd(totalUsd)} USD
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-xs">
             {/* Left side: Items per page selector */}
