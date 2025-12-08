@@ -16,10 +16,11 @@ export default function MobileHeaderBrand({
   showOnDesktop = false,
 }: MobileHeaderBrandProps) {
   const visibilityClasses = showOnDesktop ? '' : 'md:hidden';
+  const menuVisibilityClasses = showOnDesktop ? 'md:hidden' : '';
   return (
     <div className={`flex items-center justify-between ${visibilityClasses} ${className}`}>
       <button
-        className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl border border-black/10 bg-slate-100 text-slate-900 shadow-inner shadow-black/5 dark:border-white/10 dark:bg-white/10 dark:text-white"
+        className={`flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl border border-black/10 bg-slate-100 text-slate-900 shadow-inner shadow-black/5 dark:border-white/10 dark:bg-white/10 dark:text-white ${menuVisibilityClasses}`}
         onClick={onToggleSidebar}
         aria-label="Open sidebar"
       >

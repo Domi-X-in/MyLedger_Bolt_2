@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Database } from '../../lib/database.types';
-import { ShieldCheck, Wallet, Plus, CreditCard as Edit, Archive, Users, Trash2, Share2 } from 'lucide-react';
+import { ShieldCheck, Wallet, Plus, CreditCard as Edit, Archive, Users, Trash2, Share2, Search } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { getCryptoUsdSpotPrice, SupportedCryptoSymbol } from '../../utils/currencyConverter';
@@ -48,6 +48,7 @@ export default function LedgerList({ onEdit, onNew, onShare }: LedgerListProps) 
   const [showArchived, setShowArchived] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [cryptoPrices, setCryptoPrices] = useState<Partial<Record<SupportedCryptoSymbol, number>>>({});
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     fetchLedgers();
@@ -216,6 +217,12 @@ export default function LedgerList({ onEdit, onNew, onShare }: LedgerListProps) 
     );
   }
 
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredLedgers = normalizedQuery
+    ? ledgers.filter((ledger) => ledger.name?.toLowerCase().includes(normalizedQuery))
+    : ledgers;
+  const hasLedgers = ledgers.length > 0;
+
   return (
     <div className="space-y-6">
       <div className="rounded-3xl border border-white/10 bg-white/75 px-5 py-4 shadow-inner shadow-black/5 dark:border-white/5 dark:bg-white/5">
@@ -226,7 +233,21 @@ export default function LedgerList({ onEdit, onNew, onShare }: LedgerListProps) 
               {showArchived ? 'Viewing archived ledgers' : 'Viewing active ledgers'}
             </p>
           </div>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-end">
+            <div className="relative flex-1 lg:max-w-xs">
+              <label htmlFor="ledger-search" className="sr-only">
+                Search ledgers
+              </label>
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                id="ledger-search"
+                type="search"
+                placeholder="Search ledgers"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                className="w-full rounded-2xl border border-white/20 bg-white/80 py-2 pl-9 pr-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-ledger-purple dark:border-white/10 dark:bg-ledger-slate/60 dark:text-white"
+              />
+            </div>
             <button
               onClick={() => setShowArchived(!showArchived)}
               className="inline-flex items-center gap-2 rounded-2xl border border-white/20 bg-white/70 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:border-ledger-purple hover:text-ledger-purple dark:border-white/10 dark:bg-white/5 dark:text-white/80 dark:hover:text-ledger-purple"
@@ -244,7 +265,7 @@ export default function LedgerList({ onEdit, onNew, onShare }: LedgerListProps) 
         </div>
       </div>
 
-      {ledgers.length === 0 ? (
+      {!hasLedgers ? (
         <div className="rounded-3xl border border-dashed border-ledger-purple/40 bg-white/90 p-10 text-center text-slate-600 shadow-inner shadow-black/5 dark:border-white/20 dark:bg-ledger-slate/70 dark:text-white/70">
           <Wallet className="mx-auto mb-4 h-16 w-16 text-ledger-purple" />
           <h3 className="mb-2 text-xl font-semibold text-slate-900 dark:text-white">
@@ -265,9 +286,17 @@ export default function LedgerList({ onEdit, onNew, onShare }: LedgerListProps) 
             </button>
           )}
         </div>
+      ) : filteredLedgers.length === 0 ? (
+        <div className="rounded-3xl border border-dashed border-ledger-purple/40 bg-white/90 p-10 text-center text-slate-600 shadow-inner shadow-black/5 dark:border-white/20 dark:bg-ledger-slate/70 dark:text-white/70">
+          <Search className="mx-auto mb-4 h-12 w-12 text-ledger-purple" />
+          <h3 className="mb-2 text-xl font-semibold text-slate-900 dark:text-white">No matches found</h3>
+          <p className="text-sm text-slate-500 dark:text-white/70">
+            Try adjusting your search to find a ledger by name.
+          </p>
+        </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-          {ledgers.map((ledger) => {
+          {filteredLedgers.map((ledger) => {
             const isCryptoLedger = ledger.is_crypto && isCryptoCurrency(ledger.currency_code);
             const normalizedCurrency = normalizeCurrencyCode(ledger.currency_code);
             const balanceFractionDigits = isCryptoLedger ? 8 : 2;
