@@ -12,6 +12,7 @@ export default function LedgersHeader({ onToggleSidebar }: LedgersHeaderProps) {
         subtitle="Ledger Workspace"
         className="mb-0"
         showOnDesktop
+        
       />
     </header>
   );

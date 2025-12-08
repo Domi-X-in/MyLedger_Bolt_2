@@ -159,8 +159,8 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-2xl max-h-[90vh] overflow-hidden rounded-3xl border border-white/10 bg-white/95 text-slate-900 shadow-2xl shadow-black/40 dark:border-white/5 dark:bg-ledger-slate/90 dark:text-white">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/80 p-4 sm:items-center sm:p-6 backdrop-blur-sm">
+      <div className="my-10 w-full max-w-2xl overflow-hidden rounded-3xl border border-white/10 bg-white/95 text-slate-900 shadow-2xl shadow-black/40 dark:border-white/5 dark:bg-ledger-slate/90 dark:text-white sm:my-0 sm:max-h-[90vh]">
         <div className="flex h-full flex-col">
           <div className="sticky top-0 flex items-center justify-between border-b border-white/20 bg-white/95 px-6 py-4 dark:border-white/5 dark:bg-ledger-slate/80">
             <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
@@ -174,7 +174,7 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="flex-1 space-y-5 overflow-y-auto px-6 py-6">
+          <form onSubmit={handleSubmit} className="flex-1 space-y-5 px-6 py-6 sm:overflow-y-auto">
             <div className="flex flex-col gap-4 sm:flex-row">
               <button
                 type="button"
