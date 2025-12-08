@@ -24,8 +24,10 @@ export default function DashboardCard({
       {(title || action || subtitle) && (
         <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            {title && <h3 className="text-lg font-semibold tracking-wide text-white dark:text-white">{title}</h3>}
-            {subtitle && <p className="text-sm text-white/60">{subtitle}</p>}
+            {title && (
+              <h3 className="text-lg font-semibold tracking-wide text-slate-900 dark:text-white">{title}</h3>
+            )}
+            {subtitle && <p className="text-sm text-slate-600 dark:text-white/70">{subtitle}</p>}
           </div>
           {action && <div className="shrink-0">{action}</div>}
         </div>
