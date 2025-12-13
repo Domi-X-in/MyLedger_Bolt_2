@@ -78,6 +78,27 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
   };
 
   useEffect(() => {
+    if (transaction) return;
+    if (!formData.ledger_id) return;
+
+    const ledger = ledgers.find((item) => item.id === formData.ledger_id);
+    if (!ledger?.currency_code) return;
+
+    const normalizedLedgerCurrencyCode = ledger.currency_code.toUpperCase();
+
+    setFormData((prev) => {
+      if ((prev.currency_code || '').toUpperCase() === normalizedLedgerCurrencyCode) {
+        return prev;
+      }
+
+      return {
+        ...prev,
+        currency_code: normalizedLedgerCurrencyCode,
+      };
+    });
+  }, [transaction, formData.ledger_id, ledgers]);
+
+  useEffect(() => {
     if (!isCryptoLedger || !normalizedLedgerCurrency) return;
     const normalizedCurrency = (formData.currency_code || '').toUpperCase();
 
