@@ -4,6 +4,7 @@ import { Database } from '../../lib/database.types';
 import { X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
+import { convertCurrency } from '../../utils/currencyConverter';
 
 type Category = Database['public']['Tables']['transaction_categories']['Row'];
 type TransactionType = Database['public']['Tables']['transaction_types']['Row'];
@@ -42,6 +43,11 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
   const [ledgers, setLedgers] = useState<Ledger[]>([]);
   const [currencies, setCurrencies] = useState<Currency[]>([]);
   const [loading, setLoading] = useState(false);
+  const selectedLedger = ledgers.find((ledger) => ledger.id === formData.ledger_id) || null;
+  const isCryptoLedger = Boolean(selectedLedger?.is_crypto);
+  const normalizedLedgerCurrency = selectedLedger?.currency_code
+    ? selectedLedger.currency_code.toUpperCase()
+    : null;
 
   const selectedCurrency = currencies.find(currency => currency.code === formData.currency_code) || null;
   const labelClass = 'mb-2 block text-sm font-medium text-slate-600 dark:text-white/70';
@@ -71,6 +77,18 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
     }
   };
 
+  useEffect(() => {
+    if (!isCryptoLedger || !normalizedLedgerCurrency) return;
+    const normalizedCurrency = (formData.currency_code || '').toUpperCase();
+
+    if (normalizedCurrency !== normalizedLedgerCurrency && normalizedCurrency !== 'USD') {
+      setFormData((prev) => ({
+        ...prev,
+        currency_code: normalizedLedgerCurrency,
+      }));
+    }
+  }, [isCryptoLedger, normalizedLedgerCurrency, formData.currency_code]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -82,6 +100,10 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
       const amount = parseFloat(formData.amount);
       const finalAmount = formData.is_income ? Math.abs(amount) : -Math.abs(amount);
 
+      if (!selectedLedger) {
+        throw new Error('Please select a ledger');
+      }
+
       // Parse date and time components
       const [year, month, day] = formData.transaction_date.split('-').map(Number);
       const [hours, minutes] = formData.transaction_time.split(':').map(Number);
@@ -90,11 +112,30 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
       const localDateTime = new Date(year, month - 1, day, hours, minutes, 0);
       const transactionDateTime = localDateTime.toISOString();
 
-      const currencyCode = formData.currency_code || 'INR';
+      const inputCurrencyCode = (formData.currency_code || 'INR').toUpperCase();
+      const transactionDateForRates = formData.transaction_date;
+
+      let currencyCode = inputCurrencyCode;
+      let amountInLedgerCurrency = finalAmount;
+      let amountUsd: number | null = inputCurrencyCode === 'USD' ? finalAmount : null;
+
+      if (selectedLedger.is_crypto && inputCurrencyCode === 'USD') {
+        try {
+          amountInLedgerCurrency = await convertCurrency(
+            finalAmount,
+            inputCurrencyCode,
+            selectedLedger.currency_code.toUpperCase(),
+            transactionDateForRates
+          );
+          currencyCode = selectedLedger.currency_code.toUpperCase();
+        } catch (conversionError: any) {
+          throw new Error(conversionError.message || 'Failed to convert USD to crypto amount');
+        }
+      }
 
       const entryType = formData.is_income ? 'debit' : 'credit';
       const counterEntryType = formData.is_income ? 'credit' : 'debit';
-      const entryAmount = Math.abs(finalAmount);
+      const entryAmount = Math.abs(amountInLedgerCurrency);
       const entryInputs = [
         {
           ledger_id: formData.ledger_id,
@@ -115,12 +156,13 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
           p_transaction_id: transaction.id,
           transaction_input: {
             description: formData.description,
-            amount: finalAmount,
+            amount: amountInLedgerCurrency,
             transaction_date: transactionDateTime,
             category_id: formData.category_id || null,
             type_id: formData.transaction_type_id || null,
             ledger_id: formData.ledger_id,
             currency_code: currencyCode,
+            amount_usd: amountUsd,
           },
           entry_inputs: entryInputs,
         });
@@ -132,13 +174,14 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
         const { error: createError } = await supabase.rpc('create_transaction_with_entries', {
           transaction_input: {
             description: formData.description,
-            amount: finalAmount,
+            amount: amountInLedgerCurrency,
             transaction_date: transactionDateTime,
             category_id: formData.category_id || null,
             type_id: formData.transaction_type_id || null,
             ledger_id: formData.ledger_id,
             currency_code: currencyCode,
             created_by: user.id,
+            amount_usd: amountUsd,
           },
           entry_inputs: entryInputs,
         });
@@ -271,11 +314,23 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
                 className={inputClass}
               >
                 <option value="">Select a currency</option>
-                {currencies.map((currency) => (
-                  <option key={currency.code} value={currency.code}>
-                    {currency.code} — {currency.name}
-                  </option>
-                ))}
+                {(isCryptoLedger && normalizedLedgerCurrency
+                  ? Array.from(new Set([normalizedLedgerCurrency, 'USD']))
+                  : currencies.map((currency) => currency.code)
+                )
+                  .map((code) => {
+                    const currency =
+                      currencies.find((currency) => currency.code.toUpperCase() === code.toUpperCase()) || null;
+                    return {
+                      code,
+                      label: currency ? `${currency.code} — ${currency.name}` : code,
+                    };
+                  })
+                  .map((option) => (
+                    <option key={option.code} value={option.code}>
+                      {option.label}
+                    </option>
+                  ))}
               </select>
             </div>
 
