@@ -11,7 +11,6 @@ type TransactionEntry = Database['public']['Tables']['transaction_entries']['Row
     description: string;
     transaction_date: string;
     category: { name: string } | null;
-    transaction_type: { name: string } | null;
   } | null;
   ledger: {
     name: string;
@@ -43,8 +42,7 @@ export default function DoubleEntryView({ filter, selectedLedger, onDelete }: Do
             description,
             transaction_date,
             amount,
-            category:transaction_categories(name),
-            transaction_type:transaction_types(name)
+            category:transaction_categories(name)
           ),
           ledger:ledger_id(name)
         `)

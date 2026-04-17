@@ -7,7 +7,6 @@ import { format } from 'date-fns';
 import { convertCurrency } from '../../utils/currencyConverter';
 
 type Category = Database['public']['Tables']['transaction_categories']['Row'];
-type TransactionType = Database['public']['Tables']['transaction_types']['Row'];
 type Ledger = Database['public']['Tables']['ledgers']['Row'];
 type Transaction = Database['public']['Tables']['transactions']['Row'];
 type Currency = Database['public']['Tables']['currencies']['Row'];
@@ -15,7 +14,6 @@ type Currency = Database['public']['Tables']['currencies']['Row'];
 interface TransactionFormProps {
   transaction?: Transaction & {
     category: { id: string; name: string } | null;
-    transaction_type: { id: string; name: string } | null;
   };
   defaultLedgerId?: string;
   onClose: () => void;
@@ -32,14 +30,12 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
     transaction_date: format(transactionDate, 'yyyy-MM-dd'),
     transaction_time: format(transactionDate, 'HH:mm'),
     category_id: transaction?.category_id || '',
-    transaction_type_id: transaction?.type_id || '',
     ledger_id: transaction?.ledger_id || defaultLedgerId || '',
     notes: transaction?.notes || '',
     is_income: transaction ? transaction.amount > 0 : true,
     currency_code: transaction?.currency_code || 'INR',
   });
   const [categories, setCategories] = useState<Category[]>([]);
-  const [transactionTypes, setTransactionTypes] = useState<TransactionType[]>([]);
   const [ledgers, setLedgers] = useState<Ledger[]>([]);
   const [currencies, setCurrencies] = useState<Currency[]>([]);
   const [loading, setLoading] = useState(false);
@@ -60,15 +56,13 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
 
   const fetchData = async () => {
     try {
-      const [categoriesRes, typesRes, ledgersRes, currenciesRes] = await Promise.all([
+      const [categoriesRes, ledgersRes, currenciesRes] = await Promise.all([
         supabase.from('transaction_categories').select('*').order('name'),
-        supabase.from('transaction_types').select('*').order('name'),
         supabase.from('ledgers').select('*').eq('is_archived', false).order('name'),
         supabase.from('currencies').select('*').order('code'),
       ]);
 
       if (categoriesRes.data) setCategories(categoriesRes.data);
-      if (typesRes.data) setTransactionTypes(typesRes.data);
       if (ledgersRes.data) setLedgers(ledgersRes.data);
       if (currenciesRes.data) setCurrencies(currenciesRes.data);
     } catch (error: any) {
@@ -180,7 +174,6 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
             amount: amountInLedgerCurrency,
             transaction_date: transactionDateTime,
             category_id: formData.category_id || null,
-            type_id: formData.transaction_type_id || null,
             ledger_id: formData.ledger_id,
             currency_code: currencyCode,
             amount_usd: amountUsd,
@@ -198,7 +191,6 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
             amount: amountInLedgerCurrency,
             transaction_date: transactionDateTime,
             category_id: formData.category_id || null,
-            type_id: formData.transaction_type_id || null,
             ledger_id: formData.ledger_id,
             currency_code: currencyCode,
             created_by: user.id,
@@ -400,25 +392,6 @@ export default function TransactionForm({ transaction, defaultLedgerId, onClose,
                 {ledgers.map((ledger) => (
                   <option key={ledger.id} value={ledger.id}>
                     {ledger.name} ({ledger.currency_code})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="transaction_type_id" className={labelClass}>
-                Type
-              </label>
-              <select
-                id="transaction_type_id"
-                value={formData.transaction_type_id}
-                onChange={(e) => setFormData({ ...formData, transaction_type_id: e.target.value })}
-                className={inputClass}
-              >
-                <option value="">None</option>
-                {transactionTypes.map((type) => (
-                  <option key={type.id} value={type.id}>
-                    {type.name}
                   </option>
                 ))}
               </select>
