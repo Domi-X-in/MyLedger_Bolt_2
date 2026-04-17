@@ -189,32 +189,6 @@ export interface Database {
           created_at?: string
         }
       }
-      transaction_types: {
-        Row: {
-          id: string
-          name: string
-          description: string | null
-          balance_effect: 'add' | 'subtract' | 'neutral'
-          is_active: boolean
-          created_at: string
-        }
-        Insert: {
-          id?: string
-          name: string
-          description?: string | null
-          balance_effect: 'add' | 'subtract' | 'neutral'
-          is_active?: boolean
-          created_at?: string
-        }
-        Update: {
-          id?: string
-          name?: string
-          description?: string | null
-          balance_effect?: 'add' | 'subtract' | 'neutral'
-          is_active?: boolean
-          created_at?: string
-        }
-      }
       transaction_categories: {
         Row: {
           id: string
@@ -263,7 +237,6 @@ export interface Database {
           description: string
           transaction_date: string
           category_id: string | null
-          type_id: string
           created_by: string
           created_at: string
           updated_at: string
@@ -277,7 +250,6 @@ export interface Database {
           description: string
           transaction_date?: string
           category_id?: string | null
-          type_id: string
           created_by: string
           created_at?: string
           updated_at?: string
@@ -291,7 +263,6 @@ export interface Database {
           description?: string
           transaction_date?: string
           category_id?: string | null
-          type_id?: string
           created_by?: string
           created_at?: string
           updated_at?: string
