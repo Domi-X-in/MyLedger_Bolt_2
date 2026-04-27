@@ -124,7 +124,6 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
         .select(`
           *,
           ledger:ledger_id(name),
-          type:type_id(name),
           category:category_id(name)
         `)
         .order('transaction_date', { ascending: false });
@@ -142,7 +141,6 @@ export default function ImportExportButtons({ onImportSuccess, selectedLedgerId 
         ledger: t.ledger?.name || '',
         amount: t.amount,
         currency: t.currency_code || 'USD',
-        type: t.type?.name || '',
         category: t.category?.name || '',
         description: t.description || '',
       }));
